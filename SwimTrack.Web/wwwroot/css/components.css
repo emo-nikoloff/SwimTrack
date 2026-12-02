@@ -452,6 +452,84 @@
   white-space: nowrap;
 }
 
+/* Filter Pills Component */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 99px;
+  border: 2px solid var(--color-border);
+  background-color: #fff;
+  color: var(--color-ink);
+  font: 700 14px var(--font-body);
+  text-decoration: none;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+
+.filter-pill:hover {
+  border-color: var(--color-ink);
+}
+
+.filter-pill:focus-visible {
+  outline: 3px solid var(--color-aqua);
+  outline-offset: 3px;
+}
+
+.filter-pill--active {
+  background-color: var(--color-ink);
+  border-color: var(--color-ink);
+  color: #fff;
+}
+
+.filter-pill--empty {
+  opacity: 0.65;
+}
+
+.filter-pill--active.filter-pill--empty {
+  opacity: 1;
+}
+
+.filter-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.filter-pill-dot--active {
+  background-color: var(--color-aqua);
+}
+
+.filter-pill-dot--upcoming {
+  background-color: #FBBF24;
+}
+
+.filter-pill-dot--expired {
+  background-color: var(--color-danger);
+}
+
+.filter-pill-dot--finished {
+  background-color: var(--color-teal);
+}
+
+.filter-pill-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.filter-pill--active .filter-pill-count {
+  opacity: 0.85;
+}
+
 /* Forms & Validation Components */
 .form-field {
   display: grid;

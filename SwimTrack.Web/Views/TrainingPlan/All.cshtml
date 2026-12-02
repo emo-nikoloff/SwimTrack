@@ -4,6 +4,7 @@
 
     string userName = User.Identity?.Name ?? "swimmer";
     string displayName = userName.Contains("@") ? userName.Split('@')[0] : userName;
+    string? currentPlansUrl = Url.Action("All", "TrainingPlan", new { Status = Model.SelectedStatus });
 }
 
 <main class="container page-content">
@@ -46,7 +47,8 @@
                     <a class="button"
                        asp-controller="TrainingPlan" 
                        asp-action="Details" 
-                       asp-route-id="@Model.Dashboard.TrainingPlanWithoutWorkouts.Id">Details</a>
+                       asp-route-id="@Model.Dashboard.TrainingPlanWithoutWorkouts.Id"
+                       asp-route-returnUrl="@currentPlansUrl">Details</a>
                 </footer>
             </article>
         }
@@ -85,13 +87,13 @@
                            asp-action="Complete" 
                            asp-route-id="@Model.Dashboard.DisplayWorkout!.Id" 
                            asp-route-trainingPlanId="@Model.Dashboard.DisplayWorkoutPlan.Id"
-                           asp-route-returnUrl="@Url.Action("All", "TrainingPlan")">Complete</a>
+                           asp-route-returnUrl="@currentPlansUrl">Complete</a>
                         <form class="inline-form" 
                               asp-controller="Workout" 
                               asp-action="Skip" 
                               asp-route-id="@Model.Dashboard.DisplayWorkout!.Id" 
                               asp-route-trainingPlanId="@Model.Dashboard.DisplayWorkoutPlan.Id" 
-                              asp-route-returnUrl="@Url.Action("All", "TrainingPlan")"
+                              asp-route-returnUrl="@currentPlansUrl"
                               method="post">
                             <button class="button button--warning" type="submit">Skip</button>
                         </form>
@@ -101,7 +103,7 @@
                        asp-action="Edit" 
                        asp-route-id="@Model.Dashboard.DisplayWorkout!.Id" 
                        asp-route-trainingPlanId="@Model.Dashboard.DisplayWorkoutPlan.Id"
-                       asp-route-returnUrl="@Url.Action("All", "TrainingPlan")">Edit</a>
+                       asp-route-returnUrl="@currentPlansUrl">Edit</a>
                 </footer>
             </article>
         }
@@ -142,10 +144,47 @@
         }
     </div>
 
+    @if (Model.HasUserPlans)
+    {
+        <div class="filter-bar">
+            <a class="filter-pill @(Model.SelectedStatus == null ? "filter-pill--active" : "")"
+               asp-controller="TrainingPlan"
+               asp-action="All">
+                <span>All</span>
+                <span class="filter-pill-count">@Model.TotalPlansCount</span>
+            </a>
+
+            @foreach (TrainingPlanStatus planStatus in Enum.GetValues<TrainingPlanStatus>())
+            {
+                int count = Model.GetStatusCount(planStatus);
+                
+                string activeClass = Model.SelectedStatus == planStatus ? "filter-pill--active" : "";
+                string emptyClass = count == 0 ? "filter-pill--empty" : "";
+                string dotClass = $"filter-pill-dot--{planStatus.ToString().ToLowerInvariant()}";
+
+                <a class="@($"filter-pill {activeClass} {emptyClass}".Trim())"
+                   asp-controller="TrainingPlan"
+                   asp-action="All"
+                   asp-route-status="@planStatus">
+                    <span class="filter-pill-dot @dotClass"></span>
+                    <span>@planStatus</span>
+                    <span class="filter-pill-count">@count</span>
+                </a>
+            }
+        </div>
+    }
+
     @if (!Model.HasUserPlans)
     {
         <div class="card card--center">
             <p class="text-muted">No training plans yet. Create your first plan above to get started.</p>
+        </div>
+    }
+    else if (!Model.HasFilteredPlans)
+    {
+        <div class="card card--center">
+            <p class="text-muted">No @Model.SelectedStatus!.Value.ToString().ToLowerInvariant() training plans.</p>
+            <a class="button button--small" asp-controller="TrainingPlan" asp-action="All">Show all plans</a>
         </div>
     }
     else
@@ -212,7 +251,11 @@
 
                     <footer>
                         <small>@trainingPlan.CompletedWorkouts of @trainingPlan.Workouts.Count sessions done</small>
-                        <a class="button button--small" asp-controller="TrainingPlan" asp-action="Details" asp-route-id="@trainingPlan.Id">Details</a>
+                        <a class="button button--small"
+                           asp-controller="TrainingPlan"
+                           asp-action="Details"
+                           asp-route-id="@trainingPlan.Id"
+                           asp-route-returnUrl="@currentPlansUrl">Details</a>
                     </footer>
                 </article>
             }

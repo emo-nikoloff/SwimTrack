@@ -7,6 +7,7 @@ using SwimTrack.Services.DTOs.TrainingGoal.Response;
 using SwimTrack.Services.DTOs.TrainingPlan.Request;
 using SwimTrack.Services.DTOs.TrainingPlan.Response;
 using SwimTrack.Services.DTOs.Workout.Request;
+using SwimTrack.Shared.Enums;
 using SwimTrack.Web.ViewModels.SwimmingPool.ViewModels;
 using SwimTrack.Web.ViewModels.TrainingGoal.ViewModels;
 using SwimTrack.Web.ViewModels.TrainingPlan.InputModels;
@@ -35,75 +36,33 @@ public class TrainingPlanController : BaseController
     }
 
     [HttpGet]
-    public async Task<IActionResult> All()
+    public async Task<IActionResult> All([FromQuery] TrainingPlanStatus? status)
     {
+        if (status.HasValue && !Enum.IsDefined(status.Value))
+        {
+            status = null;
+        }
+
         IEnumerable<AllTrainingPlansResponseModel> allTrainingPlansResponse = await _trainingPlanService
             .GetAllTrainingPlansAsync(UserId);
 
-        IReadOnlyCollection<AllTrainingPlansViewModel> allTrainingPlansViewModel = allTrainingPlansResponse
-            .OrderBy(tp => tp.StartDate)
-            .ThenBy(tp => tp.EndDate)
-            .ThenBy(tp => tp.Id)
-            .Select(tp => new AllTrainingPlansViewModel
-            {
-                Id = tp.Id,
-                Name = tp.Name,
-                TrainingGoal = tp.TrainingGoal == null
-                    ? null
-                    : new TrainingGoalViewModel
-                    {
-                        Id = tp.TrainingGoal.Id,
-                        Title = tp.TrainingGoal.Title,
-                        TargetDistance = tp.TrainingGoal.TargetDistance,
-                        StartDate = tp.TrainingGoal.StartDate,
-                        EndDate = tp.TrainingGoal.EndDate,
-                    },
-                SwimmingPool = tp.SwimmingPool == null
-                    ? null
-                    : new SwimmingPoolViewModel
-                    {
-                        Id = tp.SwimmingPool.Id,
-                        Name = tp.SwimmingPool.Name,
-                        Length = tp.SwimmingPool.Length,
-                        Location = tp.SwimmingPool.Location,
-                    },
-                StartDate = tp.StartDate,
-                EndDate = tp.EndDate,
-                Workouts = tp.Workouts
-                    .OrderBy(w => w.Date)
-                    .ThenBy(w => w.Id)
-                    .Select(w => new WorkoutViewModel
-                    {
-                        Id = w.Id,
-                        Date = w.Date,
-                        PlannedDistance = w.PlannedDistance,
-                        PlannedDuration = w.PlannedDuration,
-                        Notes = w.Notes,
-                        Status = w.Status,
-                        Result = w.Result == null
-                            ? null
-                            : new WorkoutResultViewModel
-                            {
-                                ActualDistance = w.Result.ActualDistance,
-                                ActualDuration = w.Result.ActualDuration,
-                                CompletedAt = w.Result.CompletedAt,
-                                Notes = w.Result.Notes,
-                                SwimmingPool = w.Result.SwimmingPool == null
-                                    ? null
-                                    : new SwimmingPoolViewModel
-                                    {
-                                        Id = w.Result.SwimmingPool.Id,
-                                        Name = w.Result.SwimmingPool.Name,
-                                        Length = w.Result.SwimmingPool.Length,
-                                        Location = w.Result.SwimmingPool.Location,
-                                    },
-                            },
-                    })
-                    .ToArray(),
-            })
-            .ToArray();
+        IReadOnlyCollection<AllTrainingPlansViewModel> allTrainingPlansViewModel =
+            MapToAllTrainingPlansViewModels(allTrainingPlansResponse);
 
-        AllTrainingPlansPageViewModel pageViewModel = new(allTrainingPlansViewModel);
+        IReadOnlyCollection<AllTrainingPlansViewModel> filteredTrainingPlansViewModel = status.HasValue
+            ? MapToAllTrainingPlansViewModels(
+                await _trainingPlanService.GetAllTrainingPlansAsync(
+                    UserId,
+                    new GetAllTrainingPlansRequestModel
+                    {
+                        Status = status.Value,
+                    }))
+            : allTrainingPlansViewModel;
+
+        AllTrainingPlansPageViewModel pageViewModel = new(
+            allTrainingPlansViewModel,
+            filteredTrainingPlansViewModel,
+            status);
 
         return View(pageViewModel);
     }
@@ -306,12 +265,16 @@ public class TrainingPlanController : BaseController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details([FromRoute] int? id)
+    public async Task<IActionResult> Details(
+        [FromRoute] int? id,
+        [FromQuery] string? returnUrl)
     {
         if (!id.HasValue || id.Value <= 0)
         {
             return BadRequest();
         }
+
+        ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
 
         TrainingPlanDetailsResponseModel? trainingPlanDetailsResponse = await _trainingPlanService
             .GetTrainingPlanDetailsAsync(id.Value, UserId);
@@ -379,6 +342,74 @@ public class TrainingPlanController : BaseController
         };
 
         return View(trainingPlanDetailsViewModel);
+    }
+
+    private static IReadOnlyCollection<AllTrainingPlansViewModel> MapToAllTrainingPlansViewModels(IEnumerable<AllTrainingPlansResponseModel> trainingPlansResponse)
+    {
+        return trainingPlansResponse
+            .OrderBy(tp => tp.Status)
+            .ThenBy(tp => tp.StartDate)
+            .ThenBy(tp => tp.EndDate)
+            .ThenBy(tp => tp.Id)
+            .Select(tp => new AllTrainingPlansViewModel
+            {
+                Id = tp.Id,
+                Name = tp.Name,
+                TrainingGoal = tp.TrainingGoal == null
+                    ? null
+                    : new TrainingGoalViewModel
+                    {
+                        Id = tp.TrainingGoal.Id,
+                        Title = tp.TrainingGoal.Title,
+                        TargetDistance = tp.TrainingGoal.TargetDistance,
+                        StartDate = tp.TrainingGoal.StartDate,
+                        EndDate = tp.TrainingGoal.EndDate,
+                    },
+                SwimmingPool = tp.SwimmingPool == null
+                    ? null
+                    : new SwimmingPoolViewModel
+                    {
+                        Id = tp.SwimmingPool.Id,
+                        Name = tp.SwimmingPool.Name,
+                        Length = tp.SwimmingPool.Length,
+                        Location = tp.SwimmingPool.Location,
+                    },
+                StartDate = tp.StartDate,
+                EndDate = tp.EndDate,
+                Status = tp.Status,
+                Workouts = tp.Workouts
+                    .OrderBy(w => w.Date)
+                    .ThenBy(w => w.Id)
+                    .Select(w => new WorkoutViewModel
+                    {
+                        Id = w.Id,
+                        Date = w.Date,
+                        PlannedDistance = w.PlannedDistance,
+                        PlannedDuration = w.PlannedDuration,
+                        Notes = w.Notes,
+                        Status = w.Status,
+                        Result = w.Result == null
+                            ? null
+                            : new WorkoutResultViewModel
+                            {
+                                ActualDistance = w.Result.ActualDistance,
+                                ActualDuration = w.Result.ActualDuration,
+                                CompletedAt = w.Result.CompletedAt,
+                                Notes = w.Result.Notes,
+                                SwimmingPool = w.Result.SwimmingPool == null
+                                    ? null
+                                    : new SwimmingPoolViewModel
+                                    {
+                                        Id = w.Result.SwimmingPool.Id,
+                                        Name = w.Result.SwimmingPool.Name,
+                                        Length = w.Result.SwimmingPool.Length,
+                                        Location = w.Result.SwimmingPool.Location,
+                                    },
+                            },
+                    })
+                    .ToArray(),
+            })
+            .ToArray();
     }
 
     private async Task PopulateAvailableGoalsAsync(BaseTrainingPlanFormInputModel inputModel)

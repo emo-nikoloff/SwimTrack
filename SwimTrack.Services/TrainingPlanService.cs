@@ -14,6 +14,7 @@ using SwimTrack.Services.DTOs.TrainingPlan.Response;
 using SwimTrack.Services.DTOs.Workout.Request;
 using SwimTrack.Services.DTOs.Workout.Response;
 using SwimTrack.Services.DTOs.WorkoutResult.Response;
+using SwimTrack.Shared.Enums;
 using SwimTrack.Shared.Validation;
 using static SwimTrack.Shared.Constants.ApplicationDefaults;
 using static SwimTrack.Shared.Constants.ValidationMessages.DateValidation;
@@ -53,8 +54,13 @@ public class TrainingPlanService : ITrainingPlanService
     }
 
     public async Task<IEnumerable<AllTrainingPlansResponseModel>> GetAllTrainingPlansAsync(string currentUserId)
+        => await GetAllTrainingPlansAsync(currentUserId, new GetAllTrainingPlansRequestModel());
+
+    public async Task<IEnumerable<AllTrainingPlansResponseModel>> GetAllTrainingPlansAsync(string currentUserId, GetAllTrainingPlansRequestModel request)
     {
-        return await _trainingPlanRepository
+        DateTime today = DateTime.Today;
+
+        IQueryable<AllTrainingPlansResponseModel> query = _trainingPlanRepository
             .AllAsNoTracking()
             .Where(tp => tp.UserId == currentUserId)
             .Select(tp => new AllTrainingPlansResponseModel
@@ -82,6 +88,14 @@ public class TrainingPlanService : ITrainingPlanService
                     },
                 StartDate = tp.StartDate,
                 EndDate = tp.EndDate,
+                Status = tp.Workouts.Any() &&
+                    !tp.Workouts.Any(w => w.Status == WorkoutStatus.Planned)
+                        ? TrainingPlanStatus.Finished
+                        : tp.EndDate < today
+                            ? TrainingPlanStatus.Expired
+                            : tp.StartDate > today
+                                ? TrainingPlanStatus.Upcoming
+                                : TrainingPlanStatus.Active,
                 Workouts = tp.Workouts
                     .Select(w => new WorkoutResponseModel
                     {
@@ -112,8 +126,14 @@ public class TrainingPlanService : ITrainingPlanService
                             },
                     })
                     .ToArray(),
-            })
-            .ToArrayAsync();
+            });
+
+        if (request.Status.HasValue && Enum.IsDefined(request.Status.Value))
+        {
+            query = query.Where(tp => tp.Status == request.Status.Value);
+        }
+
+        return await query.ToArrayAsync();
     }
 
     public async Task<ServiceResult> CreateTrainingPlanAsync(CreateTrainingPlanRequestModel request, string currentUserId)

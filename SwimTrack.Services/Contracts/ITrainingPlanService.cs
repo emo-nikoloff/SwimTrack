@@ -8,6 +8,8 @@ public interface ITrainingPlanService
 {
     Task<IEnumerable<AllTrainingPlansResponseModel>> GetAllTrainingPlansAsync(string currentUserId);
 
+    Task<IEnumerable<AllTrainingPlansResponseModel>> GetAllTrainingPlansAsync(string currentUserId, GetAllTrainingPlansRequestModel request);
+
     Task<ServiceResult> CreateTrainingPlanAsync(CreateTrainingPlanRequestModel request, string currentUserId);
 
     Task<EditTrainingPlanResponseModel?> GetTrainingPlanForEditAsync(int id, string currentUserId);

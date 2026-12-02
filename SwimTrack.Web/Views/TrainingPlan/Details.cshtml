@@ -4,7 +4,14 @@
 }
 
 <main class="container page-content">
-    <a class="text-muted" asp-controller="TrainingPlan" asp-action="All">← Back to plans</a>
+    @if (ViewData["ReturnUrl"] is string returnUrl)
+    {
+        <a class="text-muted" href="@returnUrl">← Back to plans</a>
+    }
+    else
+    {
+        <a class="text-muted" asp-controller="TrainingPlan" asp-action="All">← Back to plans</a>
+    }
 
     <section class="d-flex flex-wrap align-items-start justify-content-between gap-32">
         <div class="stack plan-details-intro">
