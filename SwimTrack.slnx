@@ -20,4 +20,8 @@
   <Folder Name="/Shared/">
     <Project Path="SwimTrack.Shared/SwimTrack.Shared.csproj" />
   </Folder>
+
+  <Folder Name="/Tests/">
+    <Project Path="SwimTrack.Services.Tests/SwimTrack.Services.Tests.csproj" />
+  </Folder>
 </Solution>
