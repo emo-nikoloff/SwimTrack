@@ -22,4 +22,9 @@
     <Using Include="NUnit.Framework" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\SwimTrack.Data\SwimTrack.Data.csproj" />
+    <ProjectReference Include="..\SwimTrack.Services\SwimTrack.Services.csproj" />
+  </ItemGroup>
+
 </Project>
