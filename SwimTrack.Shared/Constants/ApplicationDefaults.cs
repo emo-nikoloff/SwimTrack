@@ -23,4 +23,11 @@ public static class ApplicationDefaults
         public const string WarningNotificationKey = "WarningMessage";
         public const string ErrorNotificationKey = "ErrorMessage";
     }
+
+    public static class Pagination
+    {
+        public const int DefaultPageNumber = 1;
+        public const int DefaultPageSize = 6;
+        public const int MaxPageSize = 50;
+    }
 }

@@ -96,3 +96,8 @@
   font-size: 14px;
   margin-top: auto;
 }
+
+.show-more-actions {
+  display: flex;
+  justify-content: center;
+}

@@ -7,6 +7,7 @@ using SwimTrack.Data.Repository.Contracts;
 using SwimTrack.Services.Common.Results;
 using SwimTrack.Services.Common.Utilities;
 using SwimTrack.Services.Contracts;
+using SwimTrack.Services.DTOs.Common;
 using SwimTrack.Services.DTOs.SwimmingPool.Response;
 using SwimTrack.Services.DTOs.TrainingGoal.Response;
 using SwimTrack.Services.DTOs.TrainingPlan.Request;
@@ -17,6 +18,7 @@ using SwimTrack.Services.DTOs.WorkoutResult.Response;
 using SwimTrack.Shared.Enums;
 using SwimTrack.Shared.Validation;
 using static SwimTrack.Shared.Constants.ApplicationDefaults;
+using static SwimTrack.Shared.Constants.ApplicationDefaults.Pagination;
 using static SwimTrack.Shared.Constants.ValidationMessages.DateValidation;
 using static SwimTrack.Shared.Constants.ValidationMessages.SwimmingPoolValidation;
 using static SwimTrack.Shared.Constants.ValidationMessages.TrainingGoalValidation;
@@ -54,9 +56,14 @@ public class TrainingPlanService : ITrainingPlanService
     }
 
     public async Task<IEnumerable<AllTrainingPlansResponseModel>> GetAllTrainingPlansAsync(string currentUserId)
-        => await GetAllTrainingPlansAsync(currentUserId, new GetAllTrainingPlansRequestModel());
+    {
+        PagedResponseModel<AllTrainingPlansResponseModel> result =
+            await GetAllTrainingPlansAsync(currentUserId, new GetAllTrainingPlansRequestModel());
 
-    public async Task<IEnumerable<AllTrainingPlansResponseModel>> GetAllTrainingPlansAsync(string currentUserId, GetAllTrainingPlansRequestModel request)
+        return result.Items;
+    }
+
+    public async Task<PagedResponseModel<AllTrainingPlansResponseModel>> GetAllTrainingPlansAsync(string currentUserId, GetAllTrainingPlansRequestModel request)
     {
         DateTime today = DateTime.Today;
 
@@ -141,7 +148,37 @@ public class TrainingPlanService : ITrainingPlanService
             .ThenBy(tp => tp.EndDate)
             .ThenBy(tp => tp.Id);
 
-        return await query.ToArrayAsync();
+        if (!request.PageNumber.HasValue && !request.PageSize.HasValue)
+        {
+            return new PagedResponseModel<AllTrainingPlansResponseModel>
+            {
+                Items = await query.ToArrayAsync(),
+                HasMore = false,
+            };
+        }
+
+        int pageNumber = Math.Max(DefaultPageNumber, request.PageNumber ?? DefaultPageNumber);
+        int pageSize = Math.Clamp(request.PageSize ?? DefaultPageSize, 1, MaxPageSize);
+        int skip = (pageNumber - 1) * pageSize;
+
+        AllTrainingPlansResponseModel[] items = await query
+            .Skip(skip)
+            .Take(pageSize + 1)
+            .ToArrayAsync();
+
+        bool hasMore = items.Length > pageSize;
+        if (hasMore)
+        {
+            items = items
+                .Take(pageSize)
+                .ToArray();
+        }
+
+        return new PagedResponseModel<AllTrainingPlansResponseModel>
+        {
+            Items = items,
+            HasMore = hasMore,
+        };
     }
 
     public async Task<ServiceResult> CreateTrainingPlanAsync(CreateTrainingPlanRequestModel request, string currentUserId)

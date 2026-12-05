@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 
 using SwimTrack.Services.Common.Results;
 using SwimTrack.Services.Contracts;
+using SwimTrack.Services.DTOs.Common;
 using SwimTrack.Services.DTOs.SwimmingPool.Response;
 using SwimTrack.Services.DTOs.TrainingGoal.Response;
 using SwimTrack.Services.DTOs.TrainingPlan.Request;
@@ -14,6 +15,7 @@ using SwimTrack.Web.ViewModels.TrainingPlan.InputModels;
 using SwimTrack.Web.ViewModels.TrainingPlan.ViewModels;
 using SwimTrack.Web.ViewModels.Workout.ViewModels;
 using SwimTrack.Web.ViewModels.WorkoutResult.ViewModels;
+using static SwimTrack.Shared.Constants.ApplicationDefaults.Pagination;
 
 namespace SwimTrack.Web.Controllers;
 
@@ -38,9 +40,10 @@ public class TrainingPlanController : BaseController
     [HttpGet]
     public async Task<IActionResult> All([FromQuery] TrainingPlanStatus? status)
     {
-        if (status.HasValue && !Enum.IsDefined(status.Value))
+        if (!ModelState.IsValid ||
+            (status.HasValue && !Enum.IsDefined(status.Value)))
         {
-            status = null;
+            return BadRequest();
         }
 
         IEnumerable<AllTrainingPlansResponseModel> allTrainingPlansResponse = await _trainingPlanService
@@ -49,15 +52,19 @@ public class TrainingPlanController : BaseController
         IReadOnlyCollection<AllTrainingPlansViewModel> allTrainingPlansViewModel =
             MapToAllTrainingPlansViewModels(allTrainingPlansResponse);
 
-        IReadOnlyCollection<AllTrainingPlansViewModel> filteredTrainingPlansViewModel = status.HasValue
-            ? MapToAllTrainingPlansViewModels(
-                await _trainingPlanService.GetAllTrainingPlansAsync(
-                    UserId,
-                    new GetAllTrainingPlansRequestModel
-                    {
-                        Status = status.Value,
-                    }))
-            : allTrainingPlansViewModel;
+        PagedResponseModel<AllTrainingPlansResponseModel> pagedTrainingPlansResponse = allTrainingPlansViewModel.Count > 0
+            ? await _trainingPlanService.GetAllTrainingPlansAsync(
+                UserId,
+                new GetAllTrainingPlansRequestModel
+                {
+                    Status = status,
+                    PageNumber = DefaultPageNumber,
+                    PageSize = DefaultPageSize,
+                })
+            : new PagedResponseModel<AllTrainingPlansResponseModel>();
+
+        IReadOnlyCollection<AllTrainingPlansViewModel> filteredTrainingPlansViewModel =
+            MapToAllTrainingPlansViewModels(pagedTrainingPlansResponse.Items);
 
         AllTrainingPlansPageViewModel pageViewModel = new(
             allTrainingPlansViewModel,
@@ -65,6 +72,47 @@ public class TrainingPlanController : BaseController
             status);
 
         return View(pageViewModel);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> LoadMore(
+        [FromQuery] TrainingPlanStatus? status,
+        [FromQuery] int page)
+    {
+        if (!ModelState.IsValid ||
+            (status.HasValue && !Enum.IsDefined(status.Value)))
+        {
+            return BadRequest();
+        }
+
+        if (page <= DefaultPageNumber)
+        {
+            return BadRequest();
+        }
+
+        PagedResponseModel<AllTrainingPlansResponseModel> pagedTrainingPlansResponse = await _trainingPlanService
+            .GetAllTrainingPlansAsync(
+                UserId,
+                new GetAllTrainingPlansRequestModel
+                {
+                    Status = status,
+                    PageNumber = page,
+                    PageSize = DefaultPageSize,
+                });
+
+        IReadOnlyCollection<AllTrainingPlansViewModel> trainingPlansViewModel =
+            MapToAllTrainingPlansViewModels(pagedTrainingPlansResponse.Items);
+
+        Response.Headers["Has-More"] = pagedTrainingPlansResponse.HasMore
+            .ToString()
+            .ToLowerInvariant();
+
+        ViewData["ReturnUrl"] = Url.Action(
+            nameof(All),
+            "TrainingPlan",
+            new { Status = status });
+
+        return PartialView("_TrainingPlanCardsPartial", trainingPlansViewModel);
     }
 
     [HttpGet]

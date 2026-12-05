@@ -1,4 +1,5 @@
 using SwimTrack.Services.Common.Results;
+using SwimTrack.Services.DTOs.Common;
 using SwimTrack.Services.DTOs.TrainingPlan.Request;
 using SwimTrack.Services.DTOs.TrainingPlan.Response;
 
@@ -8,7 +9,7 @@ public interface ITrainingPlanService
 {
     Task<IEnumerable<AllTrainingPlansResponseModel>> GetAllTrainingPlansAsync(string currentUserId);
 
-    Task<IEnumerable<AllTrainingPlansResponseModel>> GetAllTrainingPlansAsync(string currentUserId, GetAllTrainingPlansRequestModel request);
+    Task<PagedResponseModel<AllTrainingPlansResponseModel>> GetAllTrainingPlansAsync(string currentUserId, GetAllTrainingPlansRequestModel request);
 
     Task<ServiceResult> CreateTrainingPlanAsync(CreateTrainingPlanRequestModel request, string currentUserId);
 

@@ -32,6 +32,11 @@ public class AllTrainingPlansPageViewModel
     public bool HasFilteredPlans
         => TrainingPlans.Count > 0;
 
+    public bool HasMorePlans
+        => TrainingPlans.Count < (SelectedStatus.HasValue
+            ? GetStatusCount(SelectedStatus.Value)
+            : TotalPlansCount);
+
     public int GetStatusCount(TrainingPlanStatus status)
         => _allTrainingPlans.Count(tp => tp.Status == status);
 }

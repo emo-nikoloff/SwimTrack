@@ -1,0 +1,74 @@
+@model IReadOnlyCollection<AllTrainingPlansViewModel>
+@{
+    string? returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+@foreach (AllTrainingPlansViewModel trainingPlan in Model)
+{
+    string statusClass = trainingPlan.Status switch
+    {
+        TrainingPlanStatus.Finished => "badge badge--completed",
+        TrainingPlanStatus.Expired => "badge badge--expired",
+        TrainingPlanStatus.Upcoming => "badge badge--upcoming",
+        TrainingPlanStatus.Active => "badge badge--active",
+        _ => "badge"
+    };
+
+    <article class="card plan-card">
+        <header>
+            <div>
+                <h3>@trainingPlan.Name</h3>
+                <p class="text-muted">@trainingPlan.StartDate.ToString(DateTimeFormat) – @trainingPlan.EndDate.ToString(DateTimeFormat)</p>
+            </div>
+            <span class="@statusClass">@trainingPlan.StatusText</span>
+        </header>
+
+        @if (trainingPlan.TrainingGoal != null)
+        {
+            <p class="text-muted">
+                <span>Goal: @trainingPlan.TrainingGoal.Title</span>
+            </p>
+        }
+        else
+        {
+            <p class="text-muted">No goal specified.</p>
+        }
+
+        @if (trainingPlan.SwimmingPool != null)
+        {
+            <p class="text-muted">
+                <span>Pool: @trainingPlan.SwimmingPool.Name (@trainingPlan.SwimmingPool.Length m)</span>
+            </p>
+        }
+
+        @if (trainingPlan.Workouts.Count > 0)
+        {
+            <div class="workout-strip" role="img" aria-label="@trainingPlan.CompletedWorkouts completed, @trainingPlan.SkippedWorkouts skipped, @trainingPlan.PlannedWorkouts planned">
+                @foreach (WorkoutViewModel workout in trainingPlan.Workouts)
+                {
+                    if (workout.Status == WorkoutStatus.Completed)
+                    {
+                        <i class="workout-strip-item workout-strip-item--completed"></i>
+                    }
+                    else if (workout.Status == WorkoutStatus.Skipped)
+                    {
+                        <i class="workout-strip-item workout-strip-item--skipped"></i>
+                    }
+                    else
+                    {
+                        <i class="workout-strip-item"></i>
+                    }
+                }
+            </div>
+        }
+
+        <footer>
+            <small>@trainingPlan.CompletedWorkouts of @trainingPlan.Workouts.Count sessions done</small>
+            <a class="button button--small"
+               asp-controller="TrainingPlan"
+               asp-action="Details"
+               asp-route-id="@trainingPlan.Id"
+               asp-route-returnUrl="@returnUrl">Details</a>
+        </footer>
+    </article>
+}

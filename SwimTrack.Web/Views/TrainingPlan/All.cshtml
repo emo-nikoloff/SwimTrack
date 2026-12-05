@@ -189,76 +189,28 @@
     }
     else
     {
-        <section class="grid-2-columns">
-            @foreach (AllTrainingPlansViewModel trainingPlan in Model.TrainingPlans)
-            {
-                string statusClass = trainingPlan.Status switch
-                {
-                    TrainingPlanStatus.Finished => "badge badge--completed",
-                    TrainingPlanStatus.Expired => "badge badge--expired",
-                    TrainingPlanStatus.Upcoming => "badge badge--upcoming",
-                    TrainingPlanStatus.Active => "badge badge--active",
-                    _ => "badge"
-                };
+        ViewData["ReturnUrl"] = currentPlansUrl;
 
-                <article class="card plan-card">
-                    <header>
-                        <div>
-                            <h3>@trainingPlan.Name</h3>
-                            <p class="text-muted">@trainingPlan.StartDate.ToString(DateTimeFormat) – @trainingPlan.EndDate.ToString(DateTimeFormat)</p>
-                        </div>
-                        <span class="@statusClass">@trainingPlan.StatusText</span>
-                    </header>
-
-                    @if (trainingPlan.TrainingGoal != null)
-                    {
-                        <p class="text-muted">
-                            <span>Goal: @trainingPlan.TrainingGoal.Title</span>
-                        </p>
-                    }
-                    else
-                    {
-                        <p class="text-muted">No goal specified.</p>
-                    }
-
-                    @if (trainingPlan.SwimmingPool != null)
-                    {
-                        <p class="text-muted">
-                            <span>Pool: @trainingPlan.SwimmingPool.Name (@trainingPlan.SwimmingPool.Length m)</span>
-                        </p>
-                    }
-
-                    @if (trainingPlan.Workouts.Count > 0)
-                    {
-                        <div class="workout-strip" role="img" aria-label="@trainingPlan.CompletedWorkouts completed, @trainingPlan.SkippedWorkouts skipped, @trainingPlan.PlannedWorkouts planned">
-                            @foreach (WorkoutViewModel workout in trainingPlan.Workouts)
-                            {
-                                if (workout.Status == WorkoutStatus.Completed)
-                                {
-                                    <i class="workout-strip-item workout-strip-item--completed"></i>
-                                }
-                                else if (workout.Status == WorkoutStatus.Skipped)
-                                {
-                                    <i class="workout-strip-item workout-strip-item--skipped"></i>
-                                }
-                                else
-                                {
-                                    <i class="workout-strip-item"></i>
-                                }
-                            }
-                        </div>
-                    }
-
-                    <footer>
-                        <small>@trainingPlan.CompletedWorkouts of @trainingPlan.Workouts.Count sessions done</small>
-                        <a class="button button--small"
-                           asp-controller="TrainingPlan"
-                           asp-action="Details"
-                           asp-route-id="@trainingPlan.Id"
-                           asp-route-returnUrl="@currentPlansUrl">Details</a>
-                    </footer>
-                </article>
-            }
+        <section class="grid-2-columns" id="training-plans-grid">
+            <partial name="_TrainingPlanCardsPartial" model="Model.TrainingPlans" />
         </section>
+
+        @if (Model.HasMorePlans)
+        {
+            <div class="show-more-actions">
+                <button type="button"
+                        class="button"
+                        data-show-more
+                        data-url="@Url.Action("LoadMore", "TrainingPlan", new { status = Model.SelectedStatus })"
+                        data-target="#training-plans-grid"
+                        data-next-page="@(Pagination.DefaultPageNumber + 1)">
+                    Show more
+                </button>
+            </div>
+        }
     }
 </main>
+
+@section Scripts {
+    <script src="~/js/show-more.js" asp-append-version="true"></script>
+}
