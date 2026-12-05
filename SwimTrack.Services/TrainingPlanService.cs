@@ -97,6 +97,8 @@ public class TrainingPlanService : ITrainingPlanService
                                 ? TrainingPlanStatus.Upcoming
                                 : TrainingPlanStatus.Active,
                 Workouts = tp.Workouts
+                    .OrderBy(w => w.Date)
+                    .ThenBy(w => w.Id)
                     .Select(w => new WorkoutResponseModel
                     {
                         Id = w.Id,
@@ -132,6 +134,12 @@ public class TrainingPlanService : ITrainingPlanService
         {
             query = query.Where(tp => tp.Status == request.Status.Value);
         }
+
+        query = query
+            .OrderBy(tp => tp.Status)
+            .ThenBy(tp => tp.StartDate)
+            .ThenBy(tp => tp.EndDate)
+            .ThenBy(tp => tp.Id);
 
         return await query.ToArrayAsync();
     }
@@ -319,6 +327,8 @@ public class TrainingPlanService : ITrainingPlanService
             StartDate = requestedTrainingPlan.StartDate,
             EndDate = requestedTrainingPlan.EndDate,
             Workouts = requestedTrainingPlan.Workouts
+                .OrderBy(w => w.Date)
+                .ThenBy(w => w.Id)
                 .Select(w => new EditWorkoutResponseModel
                 {
                     Id = w.Id,
@@ -611,6 +621,8 @@ public class TrainingPlanService : ITrainingPlanService
                 StartDate = tp.StartDate,
                 EndDate = tp.EndDate,
                 Workouts = tp.Workouts
+                    .OrderBy(w => w.Date)
+                    .ThenBy(w => w.Id)
                     .Select(w => new WorkoutResponseModel
                     {
                         Id = w.Id,

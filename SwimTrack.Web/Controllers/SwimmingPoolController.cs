@@ -24,8 +24,6 @@ public class SwimmingPoolController : BaseController
             .GetAllSwimmingPoolsAsync(UserId);
 
         IReadOnlyCollection<AllSwimmingPoolsViewModel> allSwimmingPoolsViewModel = allSwimmingPoolsResponse
-            .OrderBy(sp => sp.Name)
-            .ThenBy(sp => sp.Id)
             .Select(sp => new AllSwimmingPoolsViewModel
             {
                 Id = sp.Id,

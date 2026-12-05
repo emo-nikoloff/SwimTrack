@@ -285,8 +285,6 @@ public class WorkoutController : BaseController
             .GetAllSwimmingPoolsAsync(UserId);
 
         inputModel.AvailablePools = pools
-            .OrderBy(p => p.Name)
-            .ThenBy(p => p.Id)
             .Select(p => new AllSwimmingPoolsViewModel
             {
                 Id = p.Id,

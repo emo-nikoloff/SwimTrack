@@ -256,6 +256,9 @@ public class TrainingGoalService : ITrainingGoalService
         return await _trainingGoalRepository
             .AllAsNoTracking()
             .Where(tg => tg.UserId == currentUserId)
+            .OrderBy(tg => tg.StartDate)
+            .ThenBy(tg => tg.EndDate)
+            .ThenBy(tg => tg.Id)
             .Select(tg => new AllTrainingGoalsResponseModel
             {
                 Id = tg.Id,

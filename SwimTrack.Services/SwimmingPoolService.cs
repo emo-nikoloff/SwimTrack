@@ -213,6 +213,8 @@ public class SwimmingPoolService : ISwimmingPoolService
         return await _swimmingPoolRepository
             .AllAsNoTracking()
             .Where(sp => sp.UserId == currentUserId)
+            .OrderBy(sp => sp.Name)
+            .ThenBy(sp => sp.Id)
             .Select(sp => new AllSwimmingPoolsResponseModel
             {
                 Id = sp.Id,

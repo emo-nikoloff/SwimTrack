@@ -188,9 +188,6 @@ public class TrainingGoalController : BaseController
             .GetAllTrainingGoalsAsync(UserId);
 
         IReadOnlyCollection<AllTrainingGoalsViewModel> allTrainingGoalsViewModel = allTrainingGoalsResponse
-            .OrderBy(tg => tg.StartDate)
-            .ThenBy(tg => tg.EndDate)
-            .ThenBy(tg => tg.Id)
             .Select(tg => new AllTrainingGoalsViewModel
             {
                 Id = tg.Id,

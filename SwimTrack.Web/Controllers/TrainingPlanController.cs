@@ -154,8 +154,6 @@ public class TrainingPlanController : BaseController
             StartDate = editTrainingPlanResponse.StartDate,
             EndDate = editTrainingPlanResponse.EndDate,
             ExistingWorkouts = editTrainingPlanResponse.Workouts
-                .OrderBy(w => w.Date)
-                .ThenBy(w => w.Id)
                 .Select(w => new WorkoutViewModel
                 {
                     Id = w.Id,
@@ -309,8 +307,6 @@ public class TrainingPlanController : BaseController
             StartDate = trainingPlanDetailsResponse.StartDate,
             EndDate = trainingPlanDetailsResponse.EndDate,
             Workouts = trainingPlanDetailsResponse.Workouts
-                .OrderBy(w => w.Date)
-                .ThenBy(w => w.Id)
                 .Select(w => new TrainingPlanWorkoutViewModel
                 {
                     Id = w.Id,
@@ -347,10 +343,6 @@ public class TrainingPlanController : BaseController
     private static IReadOnlyCollection<AllTrainingPlansViewModel> MapToAllTrainingPlansViewModels(IEnumerable<AllTrainingPlansResponseModel> trainingPlansResponse)
     {
         return trainingPlansResponse
-            .OrderBy(tp => tp.Status)
-            .ThenBy(tp => tp.StartDate)
-            .ThenBy(tp => tp.EndDate)
-            .ThenBy(tp => tp.Id)
             .Select(tp => new AllTrainingPlansViewModel
             {
                 Id = tp.Id,
@@ -378,8 +370,6 @@ public class TrainingPlanController : BaseController
                 EndDate = tp.EndDate,
                 Status = tp.Status,
                 Workouts = tp.Workouts
-                    .OrderBy(w => w.Date)
-                    .ThenBy(w => w.Id)
                     .Select(w => new WorkoutViewModel
                     {
                         Id = w.Id,
@@ -418,9 +408,6 @@ public class TrainingPlanController : BaseController
             .GetAllTrainingGoalsAsync(UserId);
 
         inputModel.AvailableGoals = goals
-            .OrderBy(g => g.StartDate)
-            .ThenBy(g => g.EndDate)
-            .ThenBy(g => g.Id)
             .Select(g => new AllTrainingGoalsViewModel
             {
                 Id = g.Id,
@@ -438,8 +425,6 @@ public class TrainingPlanController : BaseController
             .GetAllSwimmingPoolsAsync(UserId);
 
         inputModel.AvailablePools = pools
-            .OrderBy(p => p.Name)
-            .ThenBy(p => p.Id)
             .Select(p => new AllSwimmingPoolsViewModel
             {
                 Id = p.Id,
@@ -465,8 +450,6 @@ public class TrainingPlanController : BaseController
 
             inputModel.ExistingWorkouts = trainingPlan.Workouts
                 .Where(w => keptWorkouts.Contains(w.Id))
-                .OrderBy(w => w.Date)
-                .ThenBy(w => w.Id)
                 .Select(w => new WorkoutViewModel
                 {
                     Id = w.Id,
