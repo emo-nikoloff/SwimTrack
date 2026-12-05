@@ -268,6 +268,73 @@ public class TrainingPlanServiceTests
     }
 
     [Test]
+    public async Task GetAllTrainingPlansAsync_ReturnsPlansAndWorkoutsInCanonicalOrder_Positive()
+    {
+        // Arrange
+        DateTime today = DateTime.Today;
+        List<TrainingPlan> trainingPlansMock = new()
+        {
+            new TrainingPlan
+            {
+                Id = 1,
+                Title = "Finished Plan",
+                StartDate = today.AddDays(-10),
+                EndDate = today.AddDays(10),
+                UserId = FirstUserId,
+                Workouts = new List<Workout>
+                {
+                    new Workout { Id = 10, Date = today.AddDays(-2), PlannedDistance = 1000, PlannedDuration = 30, Status = WorkoutStatus.Completed },
+                },
+            },
+            new TrainingPlan
+            {
+                Id = 2,
+                Title = "Upcoming Plan",
+                StartDate = today.AddDays(3),
+                EndDate = today.AddDays(20),
+                UserId = FirstUserId,
+                Workouts = new List<Workout>(),
+            },
+            new TrainingPlan
+            {
+                Id = 4,
+                Title = "Active Plan Higher Id",
+                StartDate = today.AddDays(-1),
+                EndDate = today.AddDays(10),
+                UserId = FirstUserId,
+                Workouts = new List<Workout>
+                {
+                    new Workout { Id = 30, Date = today.AddDays(2), PlannedDistance = 1000, PlannedDuration = 30, Status = WorkoutStatus.Planned },
+                    new Workout { Id = 22, Date = today, PlannedDistance = 1000, PlannedDuration = 30, Status = WorkoutStatus.Planned },
+                    new Workout { Id = 21, Date = today, PlannedDistance = 1000, PlannedDuration = 30, Status = WorkoutStatus.Planned },
+                },
+            },
+            new TrainingPlan
+            {
+                Id = 3,
+                Title = "Active Plan Lower Id",
+                StartDate = today.AddDays(-1),
+                EndDate = today.AddDays(10),
+                UserId = FirstUserId,
+                Workouts = new List<Workout>(),
+            },
+        };
+
+        _trainingPlanRepositoryMock
+            .Setup(tp => tp.AllAsNoTracking())
+            .Returns(trainingPlansMock.BuildMock());
+
+        // Act
+        AllTrainingPlansResponseModel[] actualResult = (await _trainingPlanService
+            .GetAllTrainingPlansAsync(FirstUserId))
+            .ToArray();
+
+        // Assert
+        Assert.That(actualResult.Select(tp => tp.Id), Is.EqualTo(new[] { 3, 4, 2, 1 }));
+        Assert.That(actualResult[1].Workouts.Select(w => w.Id), Is.EqualTo(new[] { 21, 22, 30 }));
+    }
+
+    [Test]
     [Property("Requirement", "REQ-TPS-GETALL-03")]
     [Property("Requirement", "REQ-TPS-GETALLF-10")]
     public async Task GetAllTrainingPlansAsync_ReturnsEmptyCollectionWhenNoTrainingPlansExist_Positive()
@@ -725,6 +792,42 @@ public class TrainingPlanServiceTests
         Assert.That(actualResult, Is.EqualTo(expectedResult).UsingPropertiesComparer());
 
         _trainingPlanRepositoryMock.Verify(tp => tp.AllAsNoTracking(), Times.Once);
+    }
+
+    [Test]
+    public async Task GetTrainingPlanForEditAsync_ReturnsWorkoutsOrderedByDateThenId_Positive()
+    {
+        // Arrange
+        DateTime today = DateTime.Today;
+        List<TrainingPlan> trainingPlansMock = new()
+        {
+            new TrainingPlan
+            {
+                Id = 1,
+                Title = "Plan",
+                StartDate = today,
+                EndDate = today.AddDays(10),
+                UserId = FirstUserId,
+                Workouts = new List<Workout>
+                {
+                    new Workout { Id = 3, Date = today.AddDays(2), PlannedDistance = 1000, PlannedDuration = 30, Status = WorkoutStatus.Planned },
+                    new Workout { Id = 2, Date = today, PlannedDistance = 1000, PlannedDuration = 30, Status = WorkoutStatus.Planned },
+                    new Workout { Id = 1, Date = today, PlannedDistance = 1000, PlannedDuration = 30, Status = WorkoutStatus.Planned },
+                },
+            },
+        };
+
+        _trainingPlanRepositoryMock
+            .Setup(tp => tp.AllAsNoTracking())
+            .Returns(trainingPlansMock.BuildMock());
+
+        // Act
+        EditTrainingPlanResponseModel? actualResult = await _trainingPlanService
+            .GetTrainingPlanForEditAsync(1, FirstUserId);
+
+        // Assert
+        Assert.That(actualResult, Is.Not.Null);
+        Assert.That(actualResult!.Workouts.Select(w => w.Id), Is.EqualTo(new[] { 1, 2, 3 }));
     }
 
     [Test]
@@ -1563,6 +1666,42 @@ public class TrainingPlanServiceTests
 
         // Assert
         Assert.That(actualResult, Is.EqualTo(expectedResult).UsingPropertiesComparer());
+    }
+
+    [Test]
+    public async Task GetTrainingPlanDetailsAsync_ReturnsWorkoutsOrderedByDateThenId_Positive()
+    {
+        // Arrange
+        DateTime today = DateTime.Today;
+        List<TrainingPlan> trainingPlansMock = new()
+        {
+            new TrainingPlan
+            {
+                Id = 1,
+                Title = "Plan",
+                StartDate = today,
+                EndDate = today.AddDays(10),
+                UserId = FirstUserId,
+                Workouts = new List<Workout>
+                {
+                    new Workout { Id = 3, Date = today.AddDays(2), PlannedDistance = 1000, PlannedDuration = 30, Status = WorkoutStatus.Planned },
+                    new Workout { Id = 2, Date = today, PlannedDistance = 1000, PlannedDuration = 30, Status = WorkoutStatus.Planned },
+                    new Workout { Id = 1, Date = today, PlannedDistance = 1000, PlannedDuration = 30, Status = WorkoutStatus.Planned },
+                },
+            },
+        };
+
+        _trainingPlanRepositoryMock
+            .Setup(tp => tp.AllAsNoTracking())
+            .Returns(trainingPlansMock.BuildMock());
+
+        // Act
+        TrainingPlanDetailsResponseModel? actualResult = await _trainingPlanService
+            .GetTrainingPlanDetailsAsync(1, FirstUserId);
+
+        // Assert
+        Assert.That(actualResult, Is.Not.Null);
+        Assert.That(actualResult!.Workouts.Select(w => w.Id), Is.EqualTo(new[] { 1, 2, 3 }));
     }
 
     [Test]

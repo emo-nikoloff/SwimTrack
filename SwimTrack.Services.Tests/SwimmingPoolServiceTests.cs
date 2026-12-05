@@ -599,6 +599,30 @@ public class SwimmingPoolServiceTests
     }
 
     [Test]
+    public async Task GetAllSwimmingPoolsAsync_ReturnsSwimmingPoolsOrderedByNameThenId_Positive()
+    {
+        // Arrange
+        List<SwimmingPool> swimmingPoolsMock = new()
+        {
+            new SwimmingPool { Id = 3, Name = "Spartak", Length = 50, Location = "Sofia", UserId = FirstUserId },
+            new SwimmingPool { Id = 1, Name = "Diana", Length = 25, Location = "Sofia", UserId = FirstUserId },
+            new SwimmingPool { Id = 2, Name = "Spartak", Length = 25, Location = "Varna", UserId = FirstUserId },
+        };
+
+        _swimmingPoolRepositoryMock
+            .Setup(sp => sp.AllAsNoTracking())
+            .Returns(swimmingPoolsMock.BuildMock());
+
+        // Act
+        AllSwimmingPoolsResponseModel[] actualResult = (await _swimmingPoolService
+            .GetAllSwimmingPoolsAsync(FirstUserId))
+            .ToArray();
+
+        // Assert
+        Assert.That(actualResult.Select(p => p.Id), Is.EqualTo(new[] { 1, 2, 3 }));
+    }
+
+    [Test]
     [Property("Requirement", "REQ-SPS-GETALL-03")]
     public async Task GetAllSwimmingPoolsAsync_ReturnsEmptyCollectionWhenNoSwimmingPoolsExist_Positive()
     {

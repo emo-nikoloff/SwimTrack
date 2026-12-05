@@ -655,6 +655,32 @@ public class TrainingGoalServiceTests
     }
 
     [Test]
+    public async Task GetAllTrainingGoalsAsync_ReturnsTrainingGoalsOrderedByStartDateEndDateThenId_Positive()
+    {
+        // Arrange
+        DateTime today = DateTime.Today;
+        List<TrainingGoal> trainingGoalsMock = new()
+        {
+            new TrainingGoal { Id = 4, Title = "Later Start", TargetDistance = 5000, StartDate = today.AddDays(5), EndDate = today.AddDays(20), UserId = FirstUserId },
+            new TrainingGoal { Id = 3, Title = "Same Dates Higher Id", TargetDistance = 5000, StartDate = today, EndDate = today.AddDays(10), UserId = FirstUserId },
+            new TrainingGoal { Id = 1, Title = "Later End", TargetDistance = 5000, StartDate = today, EndDate = today.AddDays(15), UserId = FirstUserId },
+            new TrainingGoal { Id = 2, Title = "Same Dates Lower Id", TargetDistance = 5000, StartDate = today, EndDate = today.AddDays(10), UserId = FirstUserId },
+        };
+
+        _trainingGoalRepositoryMock
+            .Setup(tg => tg.AllAsNoTracking())
+            .Returns(trainingGoalsMock.BuildMock());
+
+        // Act
+        AllTrainingGoalsResponseModel[] actualResult = (await _trainingGoalService
+            .GetAllTrainingGoalsAsync(FirstUserId))
+            .ToArray();
+
+        // Assert
+        Assert.That(actualResult.Select(g => g.Id), Is.EqualTo(new[] { 2, 3, 1, 4 }));
+    }
+
+    [Test]
     [Property("Requirement", "REQ-TGS-GETALL-03")]
     public async Task GetAllTrainingGoalsAsync_ReturnsEmptyCollectionWhenNoTrainingGoalsExist_Positive()
     {
