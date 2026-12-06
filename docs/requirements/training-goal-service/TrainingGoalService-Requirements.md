@@ -62,7 +62,9 @@ Notation: `REQ-TGS-<function>-<nn>`. "Test hint" gives the suggested unit test c
 - REQ-TGS-GETALL-01: Shall query `_trainingGoalRepository.AllAsNoTracking()` filtered by `tg.UserId == currentUserId`.
   Test hint: seed goals for multiple users and verify only `currentUserId`'s goals are returned.
 - REQ-TGS-GETALL-02: Shall project each matching `TrainingGoal` to `AllTrainingGoalsResponseModel` with `Id`, `Title`, `TargetDistance`, `StartDate`, and `EndDate`.
-- REQ-TGS-GETALL-03: Shall return an empty collection when no training goals exist for `currentUserId` (never `null`), and shall not apply paging or explicit ordering.
+- REQ-TGS-GETALL-03: Shall return an empty collection when no training goals exist for `currentUserId` (never `null`), and shall not apply paging.
+- REQ-TGS-GETALL-04: Shall order matching training goals ascending by `StartDate`, then `EndDate`, then `Id` (`OrderBy(tg => tg.StartDate).ThenBy(tg => tg.EndDate).ThenBy(tg => tg.Id)`).
+  Test hint: seed goals out of chronological order and with equal `(StartDate, EndDate)` pairs; verify ascending `(StartDate, EndDate, Id)` order.
 
 ---
 

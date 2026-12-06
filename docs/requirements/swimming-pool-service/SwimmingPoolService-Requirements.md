@@ -59,7 +59,9 @@ Notation: `REQ-SPS-<function>-<nn>`. "Test hint" gives the suggested unit test c
 - REQ-SPS-GETALL-01: Shall query `_swimmingPoolRepository.AllAsNoTracking()` filtered by `sp.UserId == currentUserId`.
   Test hint: seed pools for multiple users and verify only `currentUserId`'s pools are returned.
 - REQ-SPS-GETALL-02: Shall project each matching `SwimmingPool` to `AllSwimmingPoolsResponseModel` with `Id`, `Name`, `Length`, and `Location`.
-- REQ-SPS-GETALL-03: Shall return an empty collection when no swimming pools exist for `currentUserId` (never `null`), and shall not apply paging or explicit ordering.
+- REQ-SPS-GETALL-03: Shall return an empty collection when no swimming pools exist for `currentUserId` (never `null`), and shall not apply paging.
+- REQ-SPS-GETALL-04: Shall order matching swimming pools ascending by `Name`, then `Id` (`OrderBy(sp => sp.Name).ThenBy(sp => sp.Id)`).
+  Test hint: seed pools with unsorted names and duplicate names having different IDs; verify ascending `(Name, Id)` order.
 
 ---
 
