@@ -13,11 +13,15 @@ public class SwimTrackDbContext : IdentityDbContext<IdentityUser, IdentityRole, 
     {
     }
 
+    public virtual DbSet<TrainingGoal> TrainingGoals { get; set; }
+
     public virtual DbSet<TrainingPlan> TrainingPlans { get; set; }
 
     public virtual DbSet<Workout> Workouts { get; set; }
 
     public virtual DbSet<WorkoutResult> WorkoutResults { get; set; }
+
+    public virtual DbSet<SwimmingPool> SwimmingPools { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
