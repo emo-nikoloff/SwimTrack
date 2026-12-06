@@ -58,6 +58,8 @@ public class TrainingPlanServiceTests
     [Property("Requirement", "REQ-TPS-GETALLF-04")]
     [Property("Requirement", "REQ-TPS-GETALLF-05")]
     [Property("Requirement", "REQ-TPS-GETALLF-06")]
+    [Property("Requirement", "REQ-TPS-GETALLF-07")]
+    [Property("Requirement", "REQ-TPS-GETALLF-13")]
     public async Task GetAllTrainingPlansAsync_ReturnsMappedTrainingPlans_Positive()
     {
         // Arrange
@@ -269,6 +271,10 @@ public class TrainingPlanServiceTests
     }
 
     [Test]
+    [Property("Requirement", "REQ-TPS-GETALL-02")]
+    [Property("Requirement", "REQ-TPS-GETALLF-07")]
+    [Property("Requirement", "REQ-TPS-GETALLF-11")]
+    [Property("Requirement", "REQ-TPS-GETALLF-12")]
     public async Task GetAllTrainingPlansAsync_ReturnsPlansAndWorkoutsInCanonicalOrder_Positive()
     {
         // Arrange
@@ -964,6 +970,7 @@ public class TrainingPlanServiceTests
     }
 
     [Test]
+    [Property("Requirement", "REQ-TPS-GETEDIT-04")]
     public async Task GetTrainingPlanForEditAsync_ReturnsWorkoutsOrderedByDateThenId_Positive()
     {
         // Arrange
@@ -1838,6 +1845,7 @@ public class TrainingPlanServiceTests
     }
 
     [Test]
+    [Property("Requirement", "REQ-TPS-DET-05")]
     public async Task GetTrainingPlanDetailsAsync_ReturnsWorkoutsOrderedByDateThenId_Positive()
     {
         // Arrange

@@ -655,6 +655,7 @@ public class TrainingGoalServiceTests
     }
 
     [Test]
+    [Property("Requirement", "REQ-TGS-GETALL-04")]
     public async Task GetAllTrainingGoalsAsync_ReturnsTrainingGoalsOrderedByStartDateEndDateThenId_Positive()
     {
         // Arrange

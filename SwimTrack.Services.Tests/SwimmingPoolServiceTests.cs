@@ -599,6 +599,7 @@ public class SwimmingPoolServiceTests
     }
 
     [Test]
+    [Property("Requirement", "REQ-SPS-GETALL-04")]
     public async Task GetAllSwimmingPoolsAsync_ReturnsSwimmingPoolsOrderedByNameThenId_Positive()
     {
         // Arrange
