@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 using SwimTrack.Data.Seeding.Utilities;
 
@@ -18,13 +19,19 @@ public static class WebApplicationExtension
 
     public static void UseAdminSeeding(this WebApplication app)
     {
+        string? adminEmail = app.Configuration.GetValue<string>("IdentitySeed:AdminAccount:Email");
+        string? adminPassword = app.Configuration.GetValue<string>("IdentitySeed:AdminAccount:Password");
+
+        if (string.IsNullOrWhiteSpace(adminEmail) ||
+            string.IsNullOrWhiteSpace(adminPassword))
+        {
+            app.Logger.LogWarning("Admin user seeding skipped because admin email or password is not configured.");
+
+            return;
+        }
+
         using IServiceScope serviceScope = app.Services.CreateScope();
         IServiceProvider serviceProvider = serviceScope.ServiceProvider;
-
-        string adminEmail = app.Configuration.GetValue<string>("IdentitySeed:AdminAccount:Email")
-            ?? throw new ArgumentException();
-        string adminPassword = app.Configuration.GetValue<string>("IdentitySeed:AdminAccount:Password")
-            ?? throw new ArgumentException();
 
         IdentitySeeder.SeedAdminUser(serviceProvider, adminEmail, adminPassword);
     }

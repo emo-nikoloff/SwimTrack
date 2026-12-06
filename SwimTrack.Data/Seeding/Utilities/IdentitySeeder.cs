@@ -56,7 +56,8 @@ public static class IdentitySeeder
 
         adminUser = new IdentityUser(adminEmail)
         {
-            Email = adminEmail
+            Email = adminEmail,
+            EmailConfirmed = true,
         };
 
         IdentityResult result = userManager.CreateAsync(adminUser, adminPassword)
