@@ -6,6 +6,7 @@ using SwimTrack.Data.Models;
 using SwimTrack.Data.Repository.Contracts;
 using SwimTrack.Services.Common.Results;
 using SwimTrack.Services.Contracts;
+using SwimTrack.Services.DTOs.Common;
 using SwimTrack.Services.DTOs.SwimmingPool.Response;
 using SwimTrack.Services.DTOs.TrainingGoal.Response;
 using SwimTrack.Services.DTOs.TrainingPlan.Request;
@@ -352,6 +353,174 @@ public class TrainingPlanServiceTests
 
         // Assert
         Assert.That(actualResult, Is.Empty);
+    }
+
+    [Test]
+    [Property("Requirement", "REQ-TPS-GETALLF-11")]
+    [Property("Requirement", "REQ-TPS-GETALLF-14")]
+    [Property("Requirement", "REQ-TPS-GETALLF-15")]
+    public async Task GetAllTrainingPlansAsync_WithPagination_ReturnsFirstPageAndHasMoreTrue_Positive()
+    {
+        // Arrange
+        DateTime today = DateTime.Today;
+        List<TrainingPlan> trainingPlansMock = Enumerable.Range(1, 5)
+            .Select(i => new TrainingPlan
+            {
+                Id = i,
+                Title = $"Plan {i}",
+                StartDate = today.AddDays(-i),
+                EndDate = today.AddDays(10),
+                UserId = FirstUserId,
+            })
+            .ToList();
+
+        _trainingPlanRepositoryMock
+            .Setup(tp => tp.AllAsNoTracking())
+            .Returns(trainingPlansMock.BuildMock());
+
+        GetAllTrainingPlansRequestModel request = new()
+        {
+            PageNumber = 1,
+            PageSize = 2,
+        };
+
+        // Act
+        PagedResponseModel<AllTrainingPlansResponseModel> result = await _trainingPlanService
+            .GetAllTrainingPlansAsync(FirstUserId, request);
+
+        // Assert
+        Assert.That(result.HasMore, Is.True);
+        Assert.That(result.Items.Select(tp => tp.Id), Is.EqualTo(new[] { 5, 4 }));
+    }
+
+    [Test]
+    [Property("Requirement", "REQ-TPS-GETALLF-11")]
+    [Property("Requirement", "REQ-TPS-GETALLF-14")]
+    [Property("Requirement", "REQ-TPS-GETALLF-15")]
+    public async Task GetAllTrainingPlansAsync_WithPagination_ReturnsLastPageAndHasMoreFalseWhenExactMultiple_Positive()
+    {
+        // Arrange
+        DateTime today = DateTime.Today;
+        List<TrainingPlan> trainingPlansMock = Enumerable.Range(1, 4)
+            .Select(i => new TrainingPlan
+            {
+                Id = i,
+                Title = $"Plan {i}",
+                StartDate = today.AddDays(-1),
+                EndDate = today.AddDays(10),
+                UserId = FirstUserId,
+            })
+            .ToList();
+
+        _trainingPlanRepositoryMock
+            .Setup(tp => tp.AllAsNoTracking())
+            .Returns(trainingPlansMock.BuildMock());
+
+        GetAllTrainingPlansRequestModel request = new()
+        {
+            PageNumber = 2,
+            PageSize = 2,
+        };
+
+        // Act
+        PagedResponseModel<AllTrainingPlansResponseModel> result = await _trainingPlanService
+            .GetAllTrainingPlansAsync(FirstUserId, request);
+
+        // Assert
+        Assert.That(result.HasMore, Is.False);
+        Assert.That(result.Items.Select(tp => tp.Id), Is.EqualTo(new[] { 3, 4 }));
+    }
+
+    [Test]
+    [Property("Requirement", "REQ-TPS-GETALLF-07")]
+    [Property("Requirement", "REQ-TPS-GETALLF-08")]
+    [Property("Requirement", "REQ-TPS-GETALLF-11")]
+    [Property("Requirement", "REQ-TPS-GETALLF-14")]
+    [Property("Requirement", "REQ-TPS-GETALLF-15")]
+    public async Task GetAllTrainingPlansAsync_WithStatusFilterAndPagination_FiltersOrdersAndPaginates_Positive()
+    {
+        // Arrange
+        DateTime today = DateTime.Today;
+        List<TrainingPlan> trainingPlansMock = new()
+        {
+            new TrainingPlan { Id = 1, Title = "Expired", StartDate = today.AddDays(-10), EndDate = today.AddDays(-1), UserId = FirstUserId },
+            new TrainingPlan { Id = 2, Title = "Active 1", StartDate = today.AddDays(-1), EndDate = today.AddDays(10), UserId = FirstUserId },
+            new TrainingPlan { Id = 3, Title = "Active 2", StartDate = today.AddDays(-2), EndDate = today.AddDays(10), UserId = FirstUserId },
+            new TrainingPlan { Id = 4, Title = "Active 3", StartDate = today, EndDate = today.AddDays(10), UserId = FirstUserId },
+            new TrainingPlan { Id = 5, Title = "Upcoming", StartDate = today.AddDays(5), EndDate = today.AddDays(15), UserId = FirstUserId },
+        };
+
+        _trainingPlanRepositoryMock
+            .Setup(tp => tp.AllAsNoTracking())
+            .Returns(trainingPlansMock.BuildMock());
+
+        GetAllTrainingPlansRequestModel request = new()
+        {
+            Status = TrainingPlanStatus.Active,
+            PageNumber = 1,
+            PageSize = 2,
+        };
+
+        // Act
+        PagedResponseModel<AllTrainingPlansResponseModel> result = await _trainingPlanService
+            .GetAllTrainingPlansAsync(FirstUserId, request);
+
+        // Assert
+        Assert.That(result.HasMore, Is.True);
+        Assert.That(result.Items.Select(tp => tp.Id), Is.EqualTo(new[] { 3, 2 }));
+    }
+
+    [Test]
+    [Property("Requirement", "REQ-TPS-GETALLF-14")]
+    [Property("Requirement", "REQ-TPS-GETALLF-15")]
+    public async Task GetAllTrainingPlansAsync_WithInvalidPaginationParameters_NormalizesAndHandlesOutOfRangePage_Positive()
+    {
+        // Arrange
+        DateTime today = DateTime.Today;
+        List<TrainingPlan> trainingPlansMock = new()
+        {
+            new TrainingPlan
+            {
+                Id = 1,
+                Title = "Active 1",
+                StartDate = today.AddDays(-1),
+                EndDate = today.AddDays(10),
+                UserId = FirstUserId
+            },
+            new TrainingPlan
+            {
+                Id = 2,
+                Title = "Active 2",
+                StartDate = today,
+                EndDate = today.AddDays(10),
+                UserId = FirstUserId
+            },
+        };
+
+        _trainingPlanRepositoryMock
+            .Setup(tp => tp.AllAsNoTracking())
+            .Returns(trainingPlansMock.BuildMock());
+
+        // Act
+        PagedResponseModel<AllTrainingPlansResponseModel> invalidPageResult = await _trainingPlanService
+            .GetAllTrainingPlansAsync(FirstUserId, new GetAllTrainingPlansRequestModel
+            {
+                PageNumber = 0,
+                PageSize = 1000,
+            });
+
+        PagedResponseModel<AllTrainingPlansResponseModel> outOfRangeResult = await _trainingPlanService
+            .GetAllTrainingPlansAsync(FirstUserId, new GetAllTrainingPlansRequestModel
+            {
+                PageNumber = 10,
+                PageSize = 2,
+            });
+
+        // Assert
+        Assert.That(invalidPageResult.Items.Count, Is.EqualTo(2));
+        Assert.That(invalidPageResult.HasMore, Is.False);
+        Assert.That(outOfRangeResult.Items, Is.Empty);
+        Assert.That(outOfRangeResult.HasMore, Is.False);
     }
 
     [Test]
