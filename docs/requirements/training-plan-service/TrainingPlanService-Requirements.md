@@ -10,9 +10,9 @@ Notation: `REQ-TPS-<function>-<nn>`. "Test hint" gives the suggested unit test c
 
 ## 1. GetAllTrainingPlansAsync(string currentUserId)
 
-- REQ-TPS-GETALL-01: Shall delegate to `GetAllTrainingPlansAsync(currentUserId, new GetAllTrainingPlansRequestModel())` with `Status = null`.
+- REQ-TPS-GETALL-01: Shall delegate to `GetAllTrainingPlansAsync(currentUserId, new GetAllTrainingPlansRequestModel())` (with `Status = null`, `PageNumber = null`, `PageSize = null`) and return `result.Items`.
   Test hint: verify all plans for `currentUserId` across all statuses are returned.
-- REQ-TPS-GETALL-02: Shall return all training plans belonging to `currentUserId` without status filtering, paging, or ordering.
+- REQ-TPS-GETALL-02: Shall return all training plans belonging to `currentUserId` without status filtering or paging, ordered according to `REQ-TPS-GETALLF-11` (with nested workouts ordered according to `REQ-TPS-GETALLF-12`).
 - REQ-TPS-GETALL-03: Shall return an empty collection when no training plans exist for `currentUserId` (never `null`).
 
 ## 2. GetAllTrainingPlansAsync(string currentUserId, GetAllTrainingPlansRequestModel request)
@@ -24,7 +24,7 @@ Notation: `REQ-TPS-<function>-<nn>`. "Test hint" gives the suggested unit test c
 - REQ-TPS-GETALLF-03: Shall map each matching `TrainingPlan` to `AllTrainingPlansResponseModel` with fields `Id`, `Name` (from `Title`), `TrainingGoal`, `SwimmingPool`, `StartDate`, `EndDate`, `Status`, and `Workouts`.
 - REQ-TPS-GETALLF-04: Shall map `TrainingGoal` to `null` when `tp.TrainingGoal == null`; otherwise to `TrainingGoalResponseModel` with `Id`, `Title`, `TargetDistance`, `StartDate`, `EndDate`.
 - REQ-TPS-GETALLF-05: Shall map `SwimmingPool` to `null` when `tp.SwimmingPool == null`; otherwise to `SwimmingPoolResponseModel` with `Id`, `Name`, `Length`, `Location`.
-- REQ-TPS-GETALLF-06: Shall map `Workouts` to an array of `WorkoutResponseModel` (`Id`, `Date`, `PlannedDistance`, `PlannedDuration`, `Notes`, `Status`, `Result`), where `Result` is `null` if `w.WorkoutResult == null` or `WorkoutResultResponseModel` (`ActualDistance`, `ActualDuration`, `CompletedAt` from `CompletedOn`, `Notes`, `SwimmingPoolId`, and `SwimmingPool` mapped to `SwimmingPoolResponseModel` or `null`).
+- REQ-TPS-GETALLF-06: Shall map `Workouts` (ordered by `Date` ascending, then `Id` ascending) to an array of `WorkoutResponseModel` (`Id`, `Date`, `PlannedDistance`, `PlannedDuration`, `Notes`, `Status`, `Result`), where `Result` is `null` if `w.WorkoutResult == null` or `WorkoutResultResponseModel` (`ActualDistance`, `ActualDuration`, `CompletedAt` from `CompletedOn`, `Notes`, `SwimmingPoolId`, and `SwimmingPool` mapped to `SwimmingPoolResponseModel` or `null`).
 - REQ-TPS-GETALLF-07: Shall compute `Status` relative to `DateTime.Today` (`today`) in the following precedence order:
   1. `TrainingPlanStatus.Finished` when `tp.Workouts` is non-empty and has no workout with `Status == WorkoutStatus.Planned` (takes precedence even if `EndDate < today` or `StartDate > today`).
   2. Otherwise `TrainingPlanStatus.Expired` when `tp.EndDate < today`.
@@ -34,7 +34,16 @@ Notation: `REQ-TPS-<function>-<nn>`. "Test hint" gives the suggested unit test c
 - REQ-TPS-GETALLF-08: If `request.Status.HasValue` and `Enum.IsDefined(request.Status.Value)` is true, shall filter results to plans whose computed `Status == request.Status.Value`.
 - REQ-TPS-GETALLF-09: If `request.Status` is `null` or an undefined `TrainingPlanStatus` value, shall not filter by status.
   Test hint: pass an undefined enum value such as `(TrainingPlanStatus)999` and verify all user plans are returned.
-- REQ-TPS-GETALLF-10: Shall return an empty collection when no training plans match (never `null`), and shall not apply paging or explicit ordering.
+- REQ-TPS-GETALLF-10: Shall return a `PagedResponseModel<AllTrainingPlansResponseModel>` with an empty `Items` collection (never `null`) and `HasMore = false` when no training plans match.
+- REQ-TPS-GETALLF-11: Shall order matching training plans ascending by `Status`, then `StartDate`, then `EndDate`, then `Id` (applied after `Status` filtering and before paging).
+  Test hint: seed plans across statuses (`Active`, `Upcoming`, `Expired`, `Finished`) and equal dates/statuses; verify ordering by `(Status, StartDate, EndDate, Id)` ascending.
+- REQ-TPS-GETALLF-12: Shall order each plan's nested `Workouts` ascending by `Date`, then `Id`.
+  Test hint: seed workouts out of chronological order and on the same date with different IDs; verify ascending `(Date, Id)` order.
+- REQ-TPS-GETALLF-13: When both `request.PageNumber` and `request.PageSize` are `null`, shall return all matching plans in `Items` with `HasMore = false` without applying `Skip` or `Take`.
+- REQ-TPS-GETALLF-14: When either `request.PageNumber` or `request.PageSize` has a value, shall compute `pageNumber = Math.Max(1, request.PageNumber ?? 1)` (`DefaultPageNumber = 1`) and `pageSize = Math.Clamp(request.PageSize ?? 6, 1, 50)` (`DefaultPageSize = 6`, `MaxPageSize = 50`), and apply `Skip((pageNumber - 1) * pageSize)` after filtering and ordering.
+  Test hint: verify `PageNumber` `null`/0/negative defaults or clamps to `1`; `PageSize` `null` defaults to `6`, `<= 0` clamps to `1`, `> 50` clamps to `50`; and specifying only one of `PageNumber`/`PageSize` triggers paging.
+- REQ-TPS-GETALLF-15: When paging is active, shall query `Take(pageSize + 1)` items; if more than `pageSize` items are returned, shall set `HasMore = true` and trim `Items` to `pageSize`; otherwise shall set `HasMore = false`.
+  Test hint: verify exact page boundary (`pageSize` remaining items -> `HasMore = false`, `pageSize + 1` remaining items -> `HasMore = true` with `Items.Count == pageSize`) and requesting past the last page (`Items` empty, `HasMore = false`).
 
 ## 3. CreateTrainingPlanAsync(CreateTrainingPlanRequestModel request, string currentUserId)
 
@@ -58,6 +67,8 @@ Notation: `REQ-TPS-<function>-<nn>`. "Test hint" gives the suggested unit test c
   Test hint: verify `AllAsNoTracking()` is called and plans owned by other users are not returned.
 - REQ-TPS-GETEDIT-02: If no matching training plan exists, shall return `null`.
 - REQ-TPS-GETEDIT-03: If found, shall return `EditTrainingPlanResponseModel` mapped with `Id`, `Name` (from `Title`), `TrainingGoalId`, `StartDate`, `EndDate`, `SwimmingPoolId`, and `Workouts` as an array of `EditWorkoutResponseModel` (`Id`, `Date`, `PlannedDistance`, `PlannedDuration`, `Notes`, `Status`).
+- REQ-TPS-GETEDIT-04: Shall order `Workouts` in `EditTrainingPlanResponseModel` ascending by `Date`, then `Id`.
+  Test hint: seed workouts out of chronological order and on the same date with different IDs; verify ascending `(Date, Id)` order.
 
 ## 5. EditTrainingPlanAsync(EditTrainingPlanRequestModel request, string currentUserId)
 
@@ -94,6 +105,8 @@ Notation: `REQ-TPS-<function>-<nn>`. "Test hint" gives the suggested unit test c
 - REQ-TPS-DET-02: If no matching training plan exists, shall return `null`.
 - REQ-TPS-DET-03: If found, shall return `TrainingPlanDetailsResponseModel` mapped with `Id`, `Name` (from `Title`), `StartDate`, `EndDate`, nullable `TrainingGoal` (`TrainingGoalResponseModel`), nullable `SwimmingPool` (`SwimmingPoolResponseModel`), and `Workouts` (array of `WorkoutResponseModel` with nested nullable `Result` mapped to `WorkoutResultResponseModel` and nullable `Result.SwimmingPool` mapped to `SwimmingPoolResponseModel`).
 - REQ-TPS-DET-04: Shall not compute or expose a `Status` field (`TrainingPlanDetailsResponseModel` has no `Status` property).
+- REQ-TPS-DET-05: Shall order `Workouts` in `TrainingPlanDetailsResponseModel` ascending by `Date`, then `Id`.
+  Test hint: seed workouts out of chronological order and on the same date with different IDs; verify ascending `(Date, Id)` order.
 
 ---
 
