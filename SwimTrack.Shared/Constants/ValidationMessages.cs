@@ -15,6 +15,12 @@ public static class ValidationMessages
 
         public const string InvalidAdminUserRoleOperation =
             "Admin user {0} cannot be added to role {1}!";
+
+        public const string InvalidUserSeedOperation =
+            "User {0} cannot be seeded!";
+
+        public const string InvalidUserRoleOperation =
+            "User {0} cannot be added to role {1}!";
     }
 
     public static class DateValidation

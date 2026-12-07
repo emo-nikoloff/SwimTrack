@@ -35,4 +35,23 @@ public static class WebApplicationExtension
 
         IdentitySeeder.SeedAdminUser(serviceProvider, adminEmail, adminPassword);
     }
+
+    public static void UseUserSeeding(this WebApplication app)
+    {
+        string? userEmail = app.Configuration.GetValue<string>("IdentitySeed:UserAccount:Email");
+        string? userPassword = app.Configuration.GetValue<string>("IdentitySeed:UserAccount:Password");
+
+        if (string.IsNullOrWhiteSpace(userEmail) ||
+            string.IsNullOrWhiteSpace(userPassword))
+        {
+            app.Logger.LogWarning("User seeding skipped because user email or password is not configured.");
+
+            return;
+        }
+
+        using IServiceScope serviceScope = app.Services.CreateScope();
+        IServiceProvider serviceProvider = serviceScope.ServiceProvider;
+
+        IdentitySeeder.SeedUser(serviceProvider, userEmail, userPassword);
+    }
 }

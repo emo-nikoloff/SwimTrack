@@ -65,6 +65,7 @@ public class Program
 
         app.UseDefaultRoles();
         app.UseAdminSeeding();
+        app.UseUserSeeding();
 
         app.Run();
     }
