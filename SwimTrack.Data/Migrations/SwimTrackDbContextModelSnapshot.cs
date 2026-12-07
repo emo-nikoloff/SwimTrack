@@ -167,12 +167,10 @@ namespace SwimTrack.Data.Migrations
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
                 {
                     b.Property<string>("LoginProvider")
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("ProviderKey")
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("ProviderDisplayName")
                         .HasColumnType("nvarchar(max)");
@@ -209,12 +207,10 @@ namespace SwimTrack.Data.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("LoginProvider")
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Name")
-                        .HasMaxLength(128)
-                        .HasColumnType("nvarchar(128)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Value")
                         .HasColumnType("nvarchar(max)");
@@ -252,7 +248,7 @@ namespace SwimTrack.Data.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("SwimmingPool", t =>
+                    b.ToTable("SwimmingPools", t =>
                         {
                             t.HasCheckConstraint("CK_SwimmingPool_Length_Positive", "[Length] > 0");
                         });
@@ -288,7 +284,7 @@ namespace SwimTrack.Data.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TrainingGoal", t =>
+                    b.ToTable("TrainingGoals", t =>
                         {
                             t.HasCheckConstraint("CK_TrainingGoal_TargetDistance_Positive", "[TargetDistance] > 0");
 
