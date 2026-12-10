@@ -1,9 +1,9 @@
 # SwimTrack
 
 SwimTrack is an ASP.NET Core MVC web application for planning, recording, and
-tracking swimming workouts. Users can set personal training goals, manage
-swimming pools, build training plans with scheduled workouts, and record actual
-results for completed sessions.
+tracking swimming workouts. Swimmers can define personal distance goals,
+maintain a list of swimming pools, organize workouts into structured training
+plans, and log actual results for completed sessions.
 
 The project follows a layered architecture with separate projects for the web
 application, web infrastructure, view models, application services, DTOs, data
@@ -11,70 +11,63 @@ access, domain models, shared validation logic, and unit tests.
 
 ## Features
 
-- User registration, login, and logout through ASP.NET Core Identity with
+- User registration, login, and logout with
   role-based access (`User`, `Manager`, `Admin`).
-- **Training Dashboard** showing today's, overdue, or next upcoming session,
-  overall completion percentage, and total metres swum.
+- **Training Goals** - create, view, edit, and remove goals with a target distance and date range
 - **Training Plans**:
   - create, view, edit, and remove plans with a title, date range, optional
-    training goal, and optional default swimming pool;
-  - dynamic client-side addition and removal of workouts (`training-plan-form.js`);
-  - status filtering (`All`, `Active`, `Upcoming`, `Expired`, `Finished`);
-  - AJAX `"Show more"` pagination (`LoadMore` endpoint + `show-more.js`, 6 plans
-    per page).
+    training goal, and optional default swimming pool
+  - dynamic client-side addition and removal of workouts while creating or editing
+    a plan
+  - status filtering (`All`, `Active`, `Upcoming`, `Expired`, `Finished`) and pagination
+  - weekly workout grouping and progress summaries on plan details pages
 - **Workout Lifecycle Tracking**:
-  - **Planned** — scheduled workout with target distance, duration, and notes;
-  - **Completed** — actual distance, duration, completion date, pool, and notes
-    recorded in `WorkoutResult`;
-  - **Skipped** — skipped session that can be planned again (`PlanAgain`);
-  - weekly grouping on plan details pages.
-- **Training Goals** — create, edit, view, and remove distance goals with date
-  ranges; linked training plans must fall within their goal period.
-- **Swimming Pools** — create, edit, view, and remove pools (name, length,
-  location) linked to training plans and completed workout results.
-- **Admin Area** (`/Admin`):
-  - automatic redirection of administrators from `/` to `/Admin/Home` via
-    `AdminRedirectionMiddleware`;
-  - **User Management** — list users, assign or remove roles, and delete
+  - **Planned** - scheduled workout with target distance, duration, and notes
+  - **Completed** - actual distance, duration, completion date, optional swimming pool, and notes
+    recorded
+  - **Skipped** - workout was not completed and can be planned again later
+- **Swimming Pools** - create, view, edit, and remove pools with a name, length, and location
+- **Training Dashboard** highlighting today's, overdue, or next upcoming
+  session alongside overall completion progress and total distance swum
+- **Admin Area**:
+  - **User Management** - list users, assign or remove roles, and delete
     accounts with safeguards preventing removal/deletion of the last admin or
-    own account, plus Toastr notifications.
-- **Error Handling & Security**:
-  - custom error pages for `400 Bad Request`, `404 Not Found`, and
-    `500 Internal Server Error` via `UseStatusCodePagesWithReExecute`;
-  - per-user data isolation (`UserId` ownership checks in all service queries);
-  - global `[Authorize]` and `[AutoValidateAntiforgeryToken]` on
-    `BaseController`;
-  - default Razor HTML encoding against XSS and parameterized EF Core queries
-    against SQL injection.
+    own account
 
 ## Application flow
 
-1. A visitor registers or logs in (or uses a seeded account).
-2. Regular users land on the training dashboard (`TrainingPlan/All`), where they
-   can manage swimming pools, training goals, and training plans.
-3. Users create a training plan, optionally link a goal and pool, and add
-   workouts dynamically.
-4. Planned workouts can be completed with actual results, edited, or skipped
-   (and planned again later).
-5. Administrators are routed to the `Admin` area, where they manage user roles
-   and accounts.
+1. A visitor registers a new account or logs in with an existing one.
+2. Regular users are directed to the training dashboard, from which they can
+   manage swimming pools, training goals, and training plans.
+3. The user creates a training plan with its date range, optionally associates
+   a training goal and default swimming pool, and adds scheduled workouts.
+4. From the dashboard or plan details view, the user reviews weekly schedules
+   and edits plan details or individual workouts when needed.
+5. Each due **Planned** workout can be marked **Completed** by entering actual
+   distance, duration, completion date, pool, and notes, or marked **Skipped**.
+6. A **Skipped** workout can be planned again to return it to **Planned**
+   status, while **Completed** results remain visible alongside the original
+   planned targets.
+7. Authenticated users in the `Admin` role are redirected from the home page to
+   the `Admin` area to manage registered users and role assignments.
 
 ## Technologies
 
 - **C# / .NET 10**
-- **ASP.NET Core MVC & Razor Pages (Identity UI)**
+- **ASP.NET Core MVC and Razor Pages (Identity UI)**
+- **ASP.NET Core Identity**
 - **Entity Framework Core 10**
 - **Microsoft SQL Server**
-- **Custom Responsive CSS** (`site.css`, `layout.css`, `components.css`,
-  `pages.css`, `responsive.css`) & **Bootstrap Icons**
-- **jQuery Validation**, **jQuery Unobtrusive Validation**, and **Toastr.js**
+- **Responsive CSS and Bootstrap Icons**
+- **JavaScript**, **jQuery Validation**, **jQuery Unobtrusive Validation**, and
+  **Toastr.js**
 - **NUnit 4**, **Moq**, **MockQueryable.Moq**, and **Coverlet**
 
 ## Architecture and project structure
 
 ```text
 SwimTrack/
-├── SwimTrack.Data.Common/         Generic IRepository<T> and DB validation constants
+├── SwimTrack.Data.Common/         Generic IRepository<T> and entity validation constants
 ├── SwimTrack.Data.Models/         EF Core entities (TrainingPlan, TrainingGoal,
 │                                  Workout, WorkoutResult, SwimmingPool)
 ├── SwimTrack.Data/                SwimTrackDbContext, UnitOfWork, repositories,
@@ -82,102 +75,152 @@ SwimTrack/
 ├── SwimTrack.Services.Common/     ServiceResult / ServiceError pattern and
 │                                  BasicModelValidator
 ├── SwimTrack.Services.DTOs/       Request/Response DTOs and PagedResponseModel<T>
-├── SwimTrack.Services/            Business services, contracts, and DI registration
-├── SwimTrack.Services.Tests/      NUnit unit tests for all application services
+├── SwimTrack.Services/            Application services, contracts, and DI registration
+├── SwimTrack.Services.Tests/      NUnit unit tests for the service layer
 ├── SwimTrack.Shared/              Enums, constants, validation messages, DateValidator
-├── SwimTrack.Web.Infrastructure/  Identity setup, seeding extensions,
+├── SwimTrack.Web.Infrastructure/  Identity configuration, seeding extensions,
 │                                  AdminRedirectionMiddleware
-├── SwimTrack.Web.ViewModels/      InputModels, ViewModels, and dashboard view logic
+├── SwimTrack.Web.ViewModels/      InputModels, ViewModels, and dashboard presentation logic
 ├── SwimTrack.Web/                 MVC controllers, Admin area, Identity pages,
-│                                  Razor views/partials, static CSS/JS, config
-├── docs/requirements/             SWE.1 requirements specifications per service
+│                                  Razor views/partials, static assets, configuration
+├── docs/requirements/             SWE.1 software requirements per service
 └── SwimTrack.slnx                 Solution file
 ```
 
 ### Design decisions & layers
 
-- **Repository & Unit of Work**: Data access goes through `BaseRepository<TEntity>`,
-  entity-specific repositories, and `IUnitOfWork` in `SwimTrack.Data`.
-- **DTO isolation**: Services accept and return DTOs from `SwimTrack.Services.DTOs`
-  and never depend on Web ViewModels or EF entities in public contracts.
-- **`ServiceResult` pattern**: Business rule and validation failures return
+- **Layered responsibilities & DTO isolation**: `SwimTrack.Web` handles HTTP
+  requests, routing, and presentation through InputModels and ViewModels in
+  `SwimTrack.Web.ViewModels`. Controllers map between presentation models and
+  DTOs in `SwimTrack.Services.DTOs`, keeping EF Core entities out of views and
+  public service contracts.
+- **Repository & Unit of Work**: Persistence in `SwimTrack.Data` is abstracted
+  behind `IRepository<TEntity>` / `BaseRepository<TEntity>`, entity-specific
+  repositories, and `IUnitOfWork` wrapping `SwimTrackDbContext`.
+- **`ServiceResult` pattern**: Services communicate outcomes through
   `ServiceResult` (`Success`, `InvalidRequest`, `NotFound`, `InvalidOperation`)
-  with `ServiceError` items instead of throwing exceptions for expected validation
-  errors.
-- **Reflection-based DI**: `AddApplicationRepositories()` and
-  `AddApplicationServices()` automatically register matching `I*Repository` and
-  `I*Service` implementations as scoped services.
+  and `ServiceError` collections instead of throwing exceptions for expected
+  validation or business-rule failures.
+- **Dependency Injection**: Built-in ASP.NET Core DI is configured via
+  per-layer extension methods, including reflection-based scoped registration
+  for matching `I*Repository` and `I*Service` implementations.
 
 ### Services
 
-- `TrainingPlanService` — CRUD, status computation (`Active`, `Upcoming`,
-  `Expired`, `Finished`), status filtering, paging (`Skip`/`Take(pageSize + 1)`),
-  and nested workout synchronization on edit.
-- `WorkoutService` — workout editing and lifecycle transitions (`Complete`,
-  `Skip`, `PlanAgain`) with status and date-rule enforcement.
-- `TrainingGoalService` — goal CRUD, validation that existing linked plans stay
-  within updated goal dates, and unlinking plans on goal deletion.
-- `SwimmingPoolService` — pool CRUD and unlinking plans and workout results on
-  pool deletion.
+- `TrainingPlanService` - manages training plan CRUD operations, derives plan
+  status (`Active`, `Upcoming`, `Expired`, `Finished`) from dates and workout
+  states, supports status filtering and pagination, and synchronizes kept,
+  removed, and newly added workouts when a plan is edited.
+- `WorkoutService` - manages workout editing (limiting schedule and target
+  changes to `Planned` workouts while still allowing note updates) and enforces
+  state and date rules across `Complete`, `Skip`, and `PlanAgain` transitions.
+- `TrainingGoalService` - manages training goals, ensures existing linked plans
+  still fit within an updated goal period, and clears goal references on linked
+  plans when a goal is deleted.
+- `SwimmingPoolService` - manages user swimming pools and clears pool
+  references on associated training plans and workout results when a pool is
+  deleted.
 
 ### Validations
 
 Validation is enforced across three layers using shared rules from
 `SwimTrack.Shared`:
 
-1. **Client-side**: jQuery Unobtrusive Validation on forms (including dynamically
-   added workout cards).
-2. **Server-side**: `DataAnnotations` + `IValidatableObject` on InputModels,
-   `BasicModelValidator` on service Request DTOs, and `DateValidator` checks
-   (plan/goal periods, workout dates within plan range, completion dates not
-   before workout date or in the future).
-3. **Database**: column lengths, required fields, and SQL Server `CHECK`
-   constraints in `SwimTrackDbContext` for positive distances, durations, pool
-   lengths, and valid date ranges.
+1. **Client-side**: jQuery Validation and Unobtrusive Validation validate form
+   fields in the browser, including dynamically added workout inputs on
+   training plan forms.
+2. **Server-side**: `DataAnnotations` and `IValidatableObject` validate Web
+   InputModels (required fields, length and value constraints, and valid date
+   ranges). Application
+   services independently validate request DTOs with `BasicModelValidator` and
+   check domain rules via `DateValidator` and repository lookups - including
+   `StartDate <= EndDate`, workouts falling within their plan period, linked
+   plans fitting within their goal period, ownership of referenced goals and
+   pools, and preventing completion or skipping of future workouts or
+   completion dates earlier than the scheduled workout date.
+3. **Database**: EF Core entity mappings and SQL Server `CHECK` constraints in
+   `SwimTrackDbContext` enforce required columns, maximum string lengths, `date`
+   column types, `EndDate >= StartDate` on plans and goals, and positive values
+   (`> 0`) for distances, durations, and pool lengths.
+
+### Security and error handling
+
+- **Authentication & authorization**: Managed through ASP.NET Core Identity
+  with roles (`User`, `Manager`, `Admin`). `BaseController` applies
+  `[Authorize]` by default (`HomeController` opts out with `[AllowAnonymous]`),
+  `BaseAdminController` restricts the `Admin` area to the `Admin` role,
+  `AdminRedirectionMiddleware` redirects authenticated administrators from `/`
+  to `/Admin/Home`, and security stamps are re-validated every minute.
+- **Per-user data isolation**: User-owned entities (`TrainingPlan`,
+  `TrainingGoal`, `SwimmingPool`, and related workouts and results) are scoped
+  by `UserId` in service operations, including ownership checks on referenced
+  goals, pools, and submitted workout IDs during updates.
+- **Request & output protections**: `BaseController` applies
+  `[AutoValidateAntiforgeryToken]` for CSRF protection on state-changing MVC
+  actions. Razor views use default HTML encoding for XSS mitigation. Database
+  access uses parameterized EF Core LINQ queries to mitigate SQL injection
+  risks. `returnUrl` redirects are validated with `Url.IsLocalUrl` /
+  `LocalRedirect`.
+- **Error handling**: `Program.cs` routes HTTP error status codes via
+  `UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}")` and
+  unhandled production exceptions via `UseExceptionHandler("/Home/Error")`,
+  rendering custom views for `400 Bad Request`, `404 Not Found`, and
+  `500 Internal Server Error` (with a general fallback error view).
 
 ## Seeding
 
-On startup (`Program.cs`), `IdentitySeeder` handles:
+On application startup (`Program.cs`), `IdentitySeeder` handles:
 
 - **Default roles** (`UseDefaultRoles`): ensures `User`, `Manager`, and `Admin`
   roles exist.
 - **Admin account** (`UseAdminSeeding`): reads `IdentitySeed:AdminAccount:Email`
-  and `Password` from configuration and creates the admin user (`EmailConfirmed = true`).
-- **Standard user + training data** (`UseUserSeeding`): reads
-  `IdentitySeed:UserAccount:Email` and `Password` from configuration; when the
-  user is created for the first time, it also seeds 3 swimming pools, 2 training
-  goals, and 8 training plans (spanning `Active`, `Upcoming`, `Expired`, and
-  `Finished` statuses) with workouts and workout results.
+  and `IdentitySeed:AdminAccount:Password` from configuration. If no user with
+  that email exists, it creates the account (`EmailConfirmed = true`) and
+  assigns the `Admin` role.
+- **Standard user & sample data** (`UseUserSeeding`): reads
+  `IdentitySeed:UserAccount:Email` and `IdentitySeed:UserAccount:Password` from
+  configuration. When that user does not yet exist, it creates the account
+  (`EmailConfirmed = true`), assigns the `User` role, and seeds sample domain
+  data for that user: 3 swimming pools, 2 training goals, and 8 training plans
+  (across `Active`, `Upcoming`, `Expired`, and `Finished` statuses relative to
+  the current date) with planned, completed, and skipped workouts and workout
+  results. If the user already exists, both account creation and sample data
+  seeding are skipped.
 
-If `AdminAccount` or `UserAccount` credentials are not configured, seeding is
-skipped with a warning log (`ILogger.LogWarning`) so the application still starts
-normally.
+If either account's email or password is missing from configuration, the
+corresponding seeding step logs a warning and is skipped so the application
+still starts normally.
 
 ## Testing and coverage
 
 `SwimTrack.Services.Tests` contains **110 NUnit unit tests** (using `Moq` and
-`MockQueryable.Moq`) aligned with the SWE.1 specifications in `docs/requirements/`:
+`MockQueryable.Moq`), traceable to the service requirements in
+`docs/requirements/`:
 
-- `TrainingPlanServiceTests` — 39 tests
-- `WorkoutServiceTests` — 34 tests
-- `TrainingGoalServiceTests` — 19 tests
-- `SwimmingPoolServiceTests` — 18 tests
+- `TrainingPlanServiceTests` - 39 tests
+- `WorkoutServiceTests` - 34 tests
+- `TrainingGoalServiceTests` - 19 tests
+- `SwimmingPoolServiceTests` - 18 tests
 
-Run the test suite:
+Run the unit tests:
 
 ```bash
 dotnet test
 ```
 
-Measured service-layer coverage (`SwimTrack.Services` via Coverlet): **98.01%
-line coverage** (**90.9% branch coverage**).
+Measured code coverage for the **`SwimTrack.Services`** assembly (collected via
+Coverlet, covering the business logic in the service layer rather than the
+entire solution): **98.01% line coverage** (**90.9% branch coverage**).
 
 ## Prerequisites
+
+Install the following before running the application:
 
 1. [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 2. A local Microsoft SQL Server instance (SQL Server, SQL Server Express, or
    LocalDB).
-3. Optional: Entity Framework Core CLI tool, if not already installed:
+3. Entity Framework Core CLI tool (`dotnet-ef`), if you apply migrations from
+   the command line:
 
    ```bash
    dotnet tool install --global dotnet-ef
@@ -185,25 +228,37 @@ line coverage** (**90.9% branch coverage**).
 
 ## Configuration
 
-The connection string and `IdentitySettings` are configured in
-`SwimTrack.Web/appsettings.json` (default `Server=localhost;...`) and overridden
-for local development in `SwimTrack.Web/appsettings.Development.json`
-(`Server=localhost\SQLEXPRESS;...`). Update `DefaultConnection` if your SQL
-Server instance uses a different server name (e.g., `(localdb)\mssqllocaldb`).
+Database connection strings and `IdentitySettings` are defined in
+`SwimTrack.Web/appsettings.json` and overridden in the `Development`
+environment by `SwimTrack.Web/appsettings.Development.json`:
 
-To enable automatic seeding of the admin and sample user accounts locally, set
-the seed credentials via .NET User Secrets:
+```json
+"DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=SwimTrack;Trusted_Connection=True;Encrypt=False"
+```
+
+Update `DefaultConnection` (in `SwimTrack.Web/appsettings.Development.json` for
+local development) if your SQL Server instance uses a different server name,
+such as `Server=localhost...` or Visual Studio LocalDB:
+
+```json
+"DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=SwimTrack;Trusted_Connection=True;Encrypt=False;MultipleActiveResultSets=true"
+```
+
+To enable startup seeding for the administrator and sample user accounts,
+configure example credentials with .NET User Secrets (replace the example
+values below with your own):
 
 ```bash
-dotnet user-secrets set "IdentitySeed:AdminAccount:Email" "admin@swim.bg" --project SwimTrack.Web
+dotnet user-secrets set "IdentitySeed:AdminAccount:Email" "admin@swim.com" --project SwimTrack.Web
 dotnet user-secrets set "IdentitySeed:AdminAccount:Password" "Admin123!" --project SwimTrack.Web
 
-dotnet user-secrets set "IdentitySeed:UserAccount:Email" "user@swim.bg" --project SwimTrack.Web
+dotnet user-secrets set "IdentitySeed:UserAccount:Email" "swimmer@swim.com" --project SwimTrack.Web
 dotnet user-secrets set "IdentitySeed:UserAccount:Password" "Swimmer123!" --project SwimTrack.Web
 ```
 
-*(You can also register new accounts directly through the web UI without
-configuring User Secrets.)*
+Note that seeded passwords must satisfy the configured `IdentitySettings`
+password policy. You can also run the application without User Secrets and
+register accounts directly through the web interface.
 
 ## Getting started
 
@@ -238,6 +293,7 @@ Run the web application:
 dotnet run --project SwimTrack.Web
 ```
 
-Open the URL printed by the application and log in with a seeded account or
-register a new one. In Visual Studio or JetBrains Rider, `SwimTrack.Web` can be
-selected as the startup project and launched directly.
+Open the URL printed in the console and sign in with a seeded account or
+register a new account. In Visual Studio or JetBrains Rider, select
+`SwimTrack.Web` as the startup project and launch it with the standard launch
+profile.
