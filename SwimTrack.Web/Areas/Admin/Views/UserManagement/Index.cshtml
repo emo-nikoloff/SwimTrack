@@ -73,15 +73,19 @@
                                         </form>
                                         <button type="button" class="button button--small button--danger" popovertarget="delete-user-@user.Id">Delete</button>
                                         <div class="popover-dialog" id="delete-user-@user.Id" popover="">
-                                            <h3>Delete “@user.Email”?</h3>
-                                            <p class="text-muted remove-plan-warning">This cannot be undone. All data associated with this user will be permanently removed.</p>
-                                            <div class="flex-row">
+                                            <header class="popover-header">
+                                                <h3 id="delete-user-title-@user.Id">Delete “@user.Email”?</h3>
+                                            </header>
+                                            <div class="popover-body">
+                                                <p>This action cannot be undone. All data associated with this user will be permanently removed.</p>
+                                            </div>
+                                            <footer class="popover-footer">
                                                 <form class="inline-form" asp-area="Admin" asp-controller="UserManagement" asp-action="DeleteUser" method="post">
                                                     <input type="hidden" name="userId" value="@user.Id" />
                                                     <button class="button button--small button--danger" type="submit">Yes, delete</button>
                                                 </form>
                                                 <button class="button button--small" type="button" popovertarget="delete-user-@user.Id" popovertargetaction="hide">Cancel</button>
-                                            </div>
+                                            </footer>
                                         </div>
                                     </div>
                                 </td>

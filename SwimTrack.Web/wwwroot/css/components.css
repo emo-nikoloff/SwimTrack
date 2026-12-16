@@ -651,16 +651,51 @@
 
 /* Modals & Popovers */
 .popover-dialog {
+  width: calc(100% - 32px);
+  max-width: 420px;
+  padding: 28px;
   border: 2px solid var(--color-ink);
   border-radius: var(--radius-card);
-  padding: 28px;
-  max-width: 420px;
   color: var(--color-ink);
   background-color: #fff;
 }
 
+.popover-dialog:popover-open {
+  display: grid;
+  gap: 20px;
+}
+
 .popover-dialog::backdrop {
   background-color: rgba(11, 31, 51, .6);
+}
+
+.popover-dialog > .popover-header {
+  display: grid;
+  gap: 4px;
+}
+
+.popover-dialog > .popover-header h3 {
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.popover-dialog > .popover-body {
+  display: grid;
+  gap: 8px;
+  color: var(--color-text-muted);
+}
+
+.popover-dialog > .popover-footer {
+  margin-top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.popover-dialog > .popover-footer .inline-form {
+  display: flex;
 }
 
 /* ==========================================================================
